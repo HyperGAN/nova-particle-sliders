@@ -1,5 +1,6 @@
 """Bind the stock ParticleGAN EMPF game to native Nova response pairs."""
 from contextlib import contextmanager
+from dataclasses import replace
 from hashlib import sha256
 import json
 import math
@@ -60,7 +61,8 @@ def read_rows(index, runtime, *, spatial_shape=(64, 64)):
         if (features.ndim != 1 or features.numel() != row.neutral.shape[-1] + 4
                 or features.dtype != torch.float32 or not torch.isfinite(features).all()):
             raise ValueError("invalid Nova response condition")
-        rows.append(PreparedResponse(row, cached["target"], cached["neutral"]))
+        native_row = replace(row, latent=row.latent.to(runtime.device))
+        rows.append(PreparedResponse(native_row, cached["target"], cached["neutral"]))
         conditions.append(features)
     return tuple(rows), torch.stack(conditions)
 
