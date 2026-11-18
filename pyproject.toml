@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nova-particle-sliders"
+version = "0.1.0"
+description = "Particle Sliders for Crody's Nova Reality AM v3.0 Anima checkpoint"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+native = [
+    "anima-particle-sliders[native]==0.5.0",
+    "particle-sliders-core==0.14.3",
+    "particlegan==0.10.1",
+    "safetensors>=0.4,<1",
+]
+
+[project.scripts]
+nova-particle-sliders = "nova_sliders.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nova_sliders = ["model.json"]

@@ -1,0 +1,162 @@
+"""Bind the stock ParticleGAN EMPF game to native Nova response pairs."""
+from contextlib import contextmanager
+from hashlib import sha256
+import json
+import math
+from pathlib import Path
+
+import torch
+from torch import nn
+
+from lumen_studio.particles import ParticleAdapter
+from lumen_studio.pg09_training import NativeFieldCritic
+from lumen_studio.response_adapter import AnimaRuntimeResponseAdapter
+from particle_sliders.pg0101 import ConditionalPG0101
+from particle_sliders.pg09 import _hash
+from particle_sliders.pg09_backends import PreparedResponse, ResponseRow
+from particle_sliders.restoration import native_cleanup
+from particlegan import init as pg_init
+from particlegan.recipes import get_recipe
+from safetensors import safe_open
+
+from .checkpoint import digest
+
+
+def rates_for_lr8():
+    recipe = get_recipe("empf", batch_size=2, total_steps=8, num_particles=128, z_dim=4, ema_decay=0.)
+    rates = (recipe.lr, recipe.lr * recipe.d_lr_mult, recipe.lr * recipe.prior_lr_mult)
+    yield "center", rates, {}
+    for axis, name in enumerate(("g", "d", "bank")):
+        for factor, label in ((.5, "half"), (2., "double")):
+            trial = list(rates)
+            trial[axis] *= factor
+            g, d, bank = trial
+            yield f"{name}-{label}", tuple(trial), dict(lr=g, d_lr_mult=d / g, prior_lr_mult=bank / g)
+
+
+def read_rows(index, runtime, *, spatial_shape=(64, 64)):
+    """Admit only complete, matched, pinned teacher rows for the loaded Nova base."""
+    identity = runtime.identity
+    expected = (1, runtime.channels, 1, *spatial_shape)
+    if (index["resolved_model"] != identity or index["count"] != len(index["fields"])
+            or tuple(index["response_coordinates"]) != expected
+            or index["bank_geometry"] != [128, 4] or index["new_updates"] != 0):
+        raise ValueError("Nova teacher index differs from the active model or response geometry")
+    rows, conditions = [], []
+    for entry in index["fields"]:
+        path = Path(entry["path"])
+        if path.stat().st_size != entry["bytes"] or digest(path) != entry["sha256"]:
+            raise ValueError(f"Nova teacher cache changed: {path.name}")
+        cached = torch.load(path, map_location="cpu", weights_only=True)
+        row = ResponseRow(**cached["row"])
+        if (cached["model_identity"] != identity or row.guidance != 1.
+                or row.scale != 1. or row.strength != 1. or row.schedule is not None
+                or row.timestep is None or row.timestep.numel() != 1):
+            raise ValueError("Nova requires a matched positive teacher at one native timestep")
+        if any(t.shape != expected or t.dtype != torch.float32 or not torch.isfinite(t).all()
+               for t in (row.latent, cached["target"], cached["neutral"])):
+            raise ValueError("invalid Nova FP32 response field")
+        features = cached["conditions"]
+        if (features.ndim != 1 or features.numel() != row.neutral.shape[-1] + 4
+                or features.dtype != torch.float32 or not torch.isfinite(features).all()):
+            raise ValueError("invalid Nova response condition")
+        rows.append(PreparedResponse(row, cached["target"], cached["neutral"]))
+        conditions.append(features)
+    return tuple(rows), torch.stack(conditions)
+
+
+class _OwnedInitializationParameters(nn.Module):
+    def __init__(self, parameters):
+        super().__init__()
+        self.distributions = {}
+        for index, (_, parameter, distribution) in enumerate(parameters):
+            key = f"p{index}"
+            self.register_parameter(key, parameter)
+            self.distributions[key] = distribution
+
+
+def _owned_distributions(module):
+    return module.distributions
+
+
+pg_init.register(_OwnedInitializationParameters, _owned_distributions)
+
+
+def initialize_fresh(adapter, critic, seed):
+    """Apply the Anima host's DOWN scale and routed-bank law to Nova-owned leaves."""
+    policy = "nova-pg0101-host-scale-down-qr-bank-r2"
+    parameters = []
+    for name, param in adapter.named_parameters():
+        distribution = pg_init.KEEP
+        if name == "particles":
+            distribution = pg_init.R2Normal(0., 1.)
+        elif name.endswith(".down.weight"):
+            bound = 1. / math.sqrt(param.shape[1])
+            distribution = pg_init.Uniform(-bound, bound)
+        parameters.append((f"adapter.{name}", param, distribution))
+    parameters.extend((f"critic.{name}", param, pg_init.KEEP) for name, param in critic.named_parameters())
+    holder = _OwnedInitializationParameters(parameters)
+    seeds = {
+        f"p{i}": int.from_bytes(sha256(f"{policy}:{seed}:{name}".encode()).digest()[:8], "big") % (2**63)
+        for i, (name, _, _) in enumerate(parameters)
+    }
+    before = {name: _hash(param) for name, param, spec in parameters if spec is pg_init.KEEP}
+    pg_init.deterministic_orthogonal_(holder, strict=True, parameter_seeds=seeds)
+    after = {name: _hash(param) for name, param, _ in parameters}
+    if any(after[name] != value for name, value in before.items()):
+        raise RuntimeError("Nova scoped initialization changed a KEEP parameter")
+    if any(torch.count_nonzero(branch.up.weight) for branch in adapter.branches):
+        raise RuntimeError("Nova adapter must start with zero output")
+    return dict(policy=policy, seed=seed, parameters=after, parameter_seeds=seeds,
+                initializer_sha256=digest(pg_init.__file__), zero_up=True, pretrained_initialized=False)
+
+
+@contextmanager
+def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0, total_steps=8):
+    """Open one adapter/game on the borrowed native model and always remove owned hooks."""
+    model = runtime.transformer
+    if runtime.mixer.adapters:
+        raise ValueError("Nova training requires exclusive use of the mixer")
+    restore = native_cleanup(model)
+    devices = [runtime.device.index or 0] if runtime.device.type == "cuda" else []
+    with torch.random.fork_rng(devices=devices):
+        torch.manual_seed(seed)
+        adapter = ParticleAdapter(model).to(runtime.device)
+        critic = NativeFieldCritic(runtime.channels, conditions.shape[1]).to(runtime.device)
+        if initial is None:
+            report = initialize_fresh(adapter, critic, seed)
+        else:
+            adapter.load_state_dict(initial["adapter"], strict=True)
+            critic.load_state_dict(initial["critic"], strict=True)
+            report = initial["initialization"]
+    try:
+        runtime.mixer.add("candlelit", adapter)
+        backend = AnimaRuntimeResponseAdapter(runtime, adapter, "candlelit")
+        game = ConditionalPG0101(
+            backend, rows, critic, conditions=conditions, particles=adapter.particles,
+            preset="empf", batch_size=2, seed=seed, total_steps=total_steps, ema_decay=None,
+            optimizer_dense_profile="recipe", recipe_overrides=overrides,
+        )
+        if game.recipe.reg_every != 1 or game.signature["session_ema_decay"] is not None:
+            raise RuntimeError("Nova requires a regularizer each update and no model-weight EMA")
+        yield game, adapter, critic, report
+    finally:
+        try:
+            runtime.mixer.close()
+        finally:
+            restore()
+
+
+def attach_raw_export(runtime, path):
+    """Attach a live-weight Nova adapter only after exact model and recipe checks."""
+    with safe_open(path, framework="pt", device="cpu") as f:
+        metadata = json.loads(f.metadata()["anima"])
+    profile = metadata.get("normalization", {})
+    if (metadata.get("model_identity") != runtime.identity or metadata.get("weights") != "live"
+            or profile.get("profile") != "nova-pg0101-empf-raw-velocity"
+            or "ema_decay" not in profile or profile["ema_decay"] is not None):
+        raise ValueError("Nova requires a raw ParticleGAN 0.10.1 adapter for this exact model")
+    adapter = ParticleAdapter(runtime.transformer).to(runtime.device)
+    adapter.load_export(path, model_identity=runtime.identity)
+    runtime.mixer.add("candlelit", adapter.eval())
+    return metadata

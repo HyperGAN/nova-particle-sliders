@@ -1,0 +1,37 @@
+{
+  "model": "Nova Reality AM",
+  "creator": "Crody",
+  "release": "v3.0:2.9B",
+  "family": "Anima",
+  "model_id": 2717940,
+  "version_id": 3475817,
+  "file_id": 3380944,
+  "filename": "NovaRealityAMV30.safetensors",
+  "source_url": "https://civitai.red/models/2717940/nova-reality-am?modelVersionId=3475817",
+  "metadata_url": "https://civitai.red/api/v1/model-versions/3475817",
+  "download_url": "https://civitai.red/api/download/models/3475817?fileId=3380944",
+  "bytes": 5844770640,
+  "sha256": "3a0d8949ed745f74c906e86d5755fd74cf4eee74a19623ee97b6c81930bdb232",
+  "precision": "bf16",
+  "transformer_blocks": 40,
+  "text_conditioner_blocks": 6,
+  "checkpoint_parameters": 2921547264,
+  "particle_gan": "0.10.1",
+  "diffusers_revision": "d5baa4fb548294f47dbca49890abd4b291204c60",
+  "converter_files": {
+    "convert_anima_to_diffusers.py": "aa806278cb19658aa4eb33f15f57e09f7fb5bc47795ac711860cfc888344e0dc",
+    "convert_cosmos_to_diffusers.py": "9651cea76cd9e8528968858593e10832278c7fcb3d762f16d44dc5572b3752ff"
+  },
+  "official_anima_shared_assets": {
+    "scheduler/scheduler_config.json": "93a76af54e9bf61d77f8a12f02afd3c16536d9208f0ae2ab31d0e544ee1098f3",
+    "t5_tokenizer/tokenizer.json": "2432e8aa83414a69884a5cbd54a68f528c042d1f30780affbefcbb85091f022e",
+    "t5_tokenizer/tokenizer_config.json": "3b5e68830ffc0f92ddf95b0e3994991c27926e38ead3575a9a5c0e0d6e90140d",
+    "text_encoder/config.json": "0b43d63634ccb7302835fab2f92fc3fc2f4ebd7ac7021ab65361fcce1b6e0f55",
+    "text_encoder/model.safetensors": "75e8db94adb374b61baca3d898fc2c0d5086d20689a96d4e74576546433a0526",
+    "tokenizer/chat_template.jinja": "44d5f08f3f72b837eaad09f13a54c1f9f4eb58d75240334548b7fd52a5437fa5",
+    "tokenizer/tokenizer.json": "476870a1f2fb6f6a2759a6ede2383bf9d5d738f17844563b65c91965b722ae09",
+    "tokenizer/tokenizer_config.json": "6b589ccd67dac34cfd9e274864e34c819309cec98d99bb76aa1e13faf217d03e",
+    "vae/config.json": "70686d409adbdaba4ad92a240d0af287aea743e857b5f489533dc55c4529068e",
+    "vae/diffusion_pytorch_model.safetensors": "0c8bc8b758c649abef9ea407b95408389a3b2f610d0d10fcb054fe171d0a8344"
+  }
+}
