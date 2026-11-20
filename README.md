@@ -21,8 +21,10 @@ The second argument to `prepare` is the verified Anima model directory with
 the shared text encoder, tokenizers, VAE and scheduler. The original checkpoint
 and prepared model can live outside the project. `inspect` checks the source
 checkpoint, and `verify` checks the prepared directory. The renderer uses a
-declared Diffusers flow-matching profile. Native training and readout evidence
-are recorded in the inventory as they complete.
+declared Diffusers flow-matching profile. Candlelit completed 256 stock EMPF
+updates. RAW192 had the highest measured effect and reproduced both native
+samples on a fresh CUDA load. [Training and samples](docs/inventory.md)
 
-To use a published raw Nova adapter, add `--adapter /path/to/RAW.safetensors
+To use the published Candlelit adapter, add `--adapter /path/to/RAW.safetensors
 --strength 1` to the render command. Use strength zero for the matched baseline.
+[Download RAW192](http://100.90.104.57:8771/inventory-retune8-nova-candlelit-selected-RAW192.safetensors)
