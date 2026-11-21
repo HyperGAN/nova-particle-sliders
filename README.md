@@ -91,11 +91,12 @@ check against matched constant and random controls.
 
 ### Candlelit RAW192 exploratory CFP result
 
-The fit used two paired native Nova trajectories. Four of the paper’s ten
-selected features had positive contrast and six were unused zero-contrast
-ties. The fitted CFP threshold fired on 48 of 96 active calibration intervals
-across four Warm Amber prompts transferred from Krea2 and encoded by Nova.
-It fired twice in 48 held-out intervals across workshop and hall.
+The fit used two Nova prompt pairs, each with a positive and neutral trajectory.
+Four of the paper’s ten selected features had positive contrast and six were
+unused zero-contrast ties. The fitted CFP threshold fired on 48 of 96 active
+calibration intervals across four Warm Amber prompts transferred from Krea2
+and encoded by Nova. It fired twice in 48 held-out intervals across workshop
+and hall.
 
 | Allocation | Mean finished-image gain over OFF | Own sigma-dose-matched constant |
 | --- | ---: | ---: |
