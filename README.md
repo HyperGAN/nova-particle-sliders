@@ -8,10 +8,9 @@ model to the original Civitai SHA-256. [Model inventory](docs/inventory.md)
 ## Run locally
 
 From the Nova project directory, install the package and native dependencies.
-The workspace holds the verified Anima 0.5.0 and core 0.14.3 development wheels.
 
 ```sh
-pip install --find-links ../lr-work/pg0101-inventory-rollout-20261118/dist-verified '.[native]'
+pip install '.[native]'
 nova-particle-sliders download ./models/nova-source
 nova-particle-sliders prepare ./models/nova-source/NovaRealityAMV30.safetensors /path/to/prepared/anima ./models/nova
 nova-particle-sliders render ./models/nova 'A rain-soaked train platform at dusk, reflected tungsten lights' nova.png
@@ -24,6 +23,12 @@ checkpoint, and `verify` checks the prepared directory. The renderer uses a
 declared Diffusers flow-matching profile. Candlelit completed 256 stock EMPF
 updates. RAW192 had the highest measured effect and reproduced both native
 samples on a fresh CUDA load. [Training and samples](docs/inventory.md)
+
+New training uses stock ParticleGAN 0.11.1 EMPF and a distinct deterministic
+seed namespace for fresh initialization. It keeps the host's initialization
+scales, zero-output LoRA, and exact saved state. Resume a historical FULL
+checkpoint with its original source environment. The current renderer opens
+compatible historical RAW adapters with their original metadata.
 
 To use the published Candlelit adapter, add `--adapter /path/to/RAW.safetensors
 --strength 1` to the render command. Use strength zero for the matched baseline.

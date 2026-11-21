@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nova-particle-sliders"
-version = "0.1.1"
+version = "0.2.1"
 description = "Particle Sliders for Crody's Nova Reality AM v3.0 Anima checkpoint"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -12,9 +12,9 @@ dependencies = []
 
 [project.optional-dependencies]
 native = [
-    "anima-particle-sliders[native]==0.5.0",
-    "particle-sliders-core==0.14.3",
-    "particlegan==0.10.1",
+    "anima-particle-sliders[native] @ git+https://github.com/HyperGAN/anima-particle-sliders.git@c4b0e86e78670f21ffa5e7545b244d0f9e63cea6",
+    "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@507168a241e237fc3d5f1032a8137196fa3c3562#subdirectory=packages/particle-sliders-core",
+    "particlegan==0.11.1",
     "safetensors>=0.4,<1",
 ]
 

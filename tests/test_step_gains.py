@@ -56,6 +56,7 @@ def test_gains_leave_unconditional_inference_off_and_restore_scale():
                              (1, "neutral", 0.25), (1, "", 0.0)]
     assert runtime.mixer.strengths == {"candlelit": 0.5}
     assert result == 2.0
+    assert receipt["step_gains"] == [1.5, 0.5]
     assert receipt["effective_strengths"] == [{"candlelit": 0.75}, {"candlelit": 0.25}]
 
 

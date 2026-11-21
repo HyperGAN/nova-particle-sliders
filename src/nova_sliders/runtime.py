@@ -10,6 +10,7 @@ import numpy as np
 import torch
 
 from lumen_studio.backends.anima import TurboRuntime
+from lumen_studio.core_source import verify_core
 from lumen_studio.particles import Mixer
 
 from .checkpoint import spec
@@ -32,7 +33,8 @@ def validate_step_gains(gains, steps):
 def verify_runtime():
     info = spec()
     if version("particlegan") != info["particle_gan"]:
-        raise RuntimeError("Nova requires the pinned ParticleGAN 0.10.1 runtime")
+        raise RuntimeError(f"Nova requires the pinned ParticleGAN {info['particle_gan']} runtime")
+    verify_core()
     origin = json.loads(distribution("diffusers").read_text("direct_url.json") or "{}")
     if origin.get("vcs_info", {}).get("commit_id") != info["diffusers_revision"]:
         raise RuntimeError("Nova requires the exact Anima-capable Diffusers revision")
@@ -143,7 +145,9 @@ class NovaRuntime(TurboRuntime):
         image = self.decode(latent)
         if per_step is not None and schedule_receipt is not None:
             schedule_receipt({
-                "sigmas": scheduler.sigmas.tolist(), "effective_strengths": per_step,
+                "sigmas": scheduler.sigmas.tolist(),
+                "step_gains": list(gains),
+                "effective_strengths": per_step,
             })
         return image
 

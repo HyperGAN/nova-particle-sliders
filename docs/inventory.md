@@ -9,7 +9,7 @@
 | SHA-256 | `3a0d8949ed745f74c906e86d5755fd74cf4eee74a19623ee97b6c81930bdb232` |
 | Native runtime | CUDA, 16-channel Anima image latents, Diffusers flow-matching Euler with shift 3 |
 | Default readout profile | 512 × 512, 24 steps, guidance 5 |
-| Training target | ParticleGAN 0.10.1 EMPF, raw weights, one regularizer call per update |
+| Fresh training target | ParticleGAN 0.11.1 EMPF, raw weights, one regularizer call per update |
 | Current campaign | One Candlelit control trained for 256 updates. Both matched pairs passed integrity at all four checkpoints. RAW192 led the comparison |
 
 Nova uses its own transformer and text conditioner. It reuses Anima's verified

@@ -9,13 +9,14 @@ from pathlib import Path
 import torch
 from torch import nn
 
+from lumen_studio.core_source import verify_core
+from lumen_studio.engine_training import NativeFieldCritic
 from lumen_studio.particles import ParticleAdapter
-from lumen_studio.pg09_training import NativeFieldCritic
-from lumen_studio.response_adapter import AnimaRuntimeResponseAdapter
-from particle_sliders.pg0101 import ConditionalPG0101
-from particle_sliders.pg09 import _hash
-from particle_sliders.pg09_backends import PreparedResponse, ResponseRow
+from lumen_studio.response_binding import AnimaRuntimeResponseAdapter
+from particle_sliders.backends import PreparedResponse, ResponseRow
+from particle_sliders.engine import ConditionalParticleGAN, _hash
 from particle_sliders.restoration import native_cleanup
+from particle_sliders.weight_policy import require_no_weight_ema
 from particlegan import init as pg_init
 from particlegan.recipes import get_recipe
 from safetensors import safe_open
@@ -23,8 +24,17 @@ from safetensors import safe_open
 from .checkpoint import digest
 
 
+RAW_PROFILE = "nova-empf-raw-velocity"
+# Exact on-disk format identifiers from published and previously qualified RAW exports.
+_RAW_PROFILES = (
+    RAW_PROFILE,
+    "nova-pg0101-empf-raw-velocity",
+    "nova-pg0110-empf-raw-velocity",
+)
+
+
 def rates_for_lr8():
-    recipe = get_recipe("empf", batch_size=2, total_steps=8, num_particles=128, z_dim=4, ema_decay=0.)
+    recipe = get_recipe("empf", batch_size=2, total_steps=8, num_particles=128, z_dim=4)
     rates = (recipe.lr, recipe.lr * recipe.d_lr_mult, recipe.lr * recipe.prior_lr_mult)
     yield "center", rates, {}
     for axis, name in enumerate(("g", "d", "bank")):
@@ -86,7 +96,7 @@ pg_init.register(_OwnedInitializationParameters, _owned_distributions)
 
 def initialize_fresh(adapter, critic, seed):
     """Apply the Anima host's DOWN scale and routed-bank law to Nova-owned leaves."""
-    policy = "nova-pg0101-host-scale-down-qr-bank-r2"
+    policy = "nova-host-scale-down-qr-bank-r2"
     parameters = []
     for name, param in adapter.named_parameters():
         distribution = pg_init.KEEP
@@ -114,8 +124,11 @@ def initialize_fresh(adapter, critic, seed):
 
 
 @contextmanager
-def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0, total_steps=8):
+def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0, total_steps=8,
+             ema_decay=None):
     """Open one adapter/game on the borrowed native model and always remove owned hooks."""
+    require_no_weight_ema(ema_decay)
+    verify_core()
     model = runtime.transformer
     if runtime.mixer.adapters:
         raise ValueError("Nova training requires exclusive use of the mixer")
@@ -134,12 +147,12 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
     try:
         runtime.mixer.add("candlelit", adapter)
         backend = AnimaRuntimeResponseAdapter(runtime, adapter, "candlelit")
-        game = ConditionalPG0101(
+        game = ConditionalParticleGAN(
             backend, rows, critic, conditions=conditions, particles=adapter.particles,
-            preset="empf", batch_size=2, seed=seed, total_steps=total_steps, ema_decay=None,
+            preset="empf", batch_size=2, seed=seed, total_steps=total_steps,
             optimizer_dense_profile="recipe", recipe_overrides=overrides,
         )
-        if game.recipe.reg_every != 1 or game.signature["session_ema_decay"] is not None:
+        if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:
             raise RuntimeError("Nova requires a regularizer each update and no model-weight EMA")
         yield game, adapter, critic, report
     finally:
@@ -155,10 +168,11 @@ def attach_raw_export(runtime, path):
         metadata = json.loads(f.metadata()["anima"])
     profile = metadata.get("normalization", {})
     if (metadata.get("model_identity") != runtime.identity or metadata.get("weights") != "live"
-            or profile.get("profile") != "nova-pg0101-empf-raw-velocity"
+            or profile.get("profile") not in _RAW_PROFILES
             or "ema_decay" not in profile or profile["ema_decay"] is not None):
-        raise ValueError("Nova requires a raw ParticleGAN 0.10.1 adapter for this exact model")
+        raise ValueError("Nova requires a RAW EMPF adapter for this exact model")
     adapter = ParticleAdapter(runtime.transformer).to(runtime.device)
-    adapter.load_export(path, model_identity=runtime.identity)
+    if adapter.load_export(path, model_identity=runtime.identity) != metadata:
+        raise ValueError("Nova RAW adapter metadata changed during load")
     runtime.mixer.add("candlelit", adapter.eval())
     return metadata
