@@ -20,6 +20,7 @@ native = [
 
 [project.scripts]
 nova-particle-sliders = "nova_sliders.cli:main"
+nova-gated-render = "nova_sliders.gated_cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

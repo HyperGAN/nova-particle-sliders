@@ -44,3 +44,48 @@ For Candlelit RAW192 on the native 512 px, 24-step, CFG 5 profile, late-heavy
 strength scored +0.00811 across two matched cases. Early-heavy scored +0.00808
 and constant scored +0.00777 at the same nominal strength budget. All four
 scheduled images passed the separate catastrophic-output check.
+
+## Calibrated live gating
+
+`nova-gated-render` uses the native Nova scheduler and reads the live latent
+before the conditional denoiser applies the saved Candlelit RAW edit. Each
+positive-width Euler interval gets one shared CFP, CLABS, or matched-random
+decision. The unconditioned CFG call runs at zero adapter strength. A fired
+interval uses the explicit nominal `--strength` from calibration. The saved PNG
+records the native sigmas, gate settings, calibration and RAW hashes, per-step
+decisions and strengths, and sigma-weighted strength. Replay `step_gains`
+through the existing `nova-particle-sliders render --step-gains` entry point.
+
+Build a trusted wheel at the [merged shared core revision](https://github.com/HyperGAN/particle-sliders/commit/b1f780decc516808cfd3019d5e5b674457161f86)
+to supply via `--core-wheel`. Nova verifies the steering module inside it and
+keeps the original installed native dependency pins. For example, build the
+wheel separately from the Nova install with this command.
+
+```sh
+pip wheel --no-deps --wheel-dir ./gate-wheels 'particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@b1f780decc516808cfd3019d5e5b674457161f86#subdirectory=packages/particle-sliders-core'
+```
+
+Use `--gate-plan` with a JSON file recording `method`, `parameter` and
+`calibration_sha256`. The parameter is the fitted CFP threshold, fitted CLABS
+bias, or matched random firing rate. CFP and CLABS also take an explicit unit
+`direction` in the native latent channel space. The observed activation is the
+FP32 channel mean after the same dtype cast used by the native transformer.
+CLABS requires `clabs` with `mean`, `std`, `epsilon`, `setpoint`,
+`proportional_gain`, `integral_gain` and `beta`. CLABS and random require an
+explicit `seed`. Pass the calibrated render size, guidance, nominal strength,
+and step count explicitly on the command line. Python callers can use
+`nova_sliders.activation_gate.render_gated` on a request-owned `NovaRuntime`
+with the strict RAW adapter attached. Set `NOVA_SHARED_GATE_WHEEL` to the
+same wheel path when running the native CPU fixture tests.
+
+For Candlelit RAW192, reuse the archived workshop seed 31 and hall seed 43
+controls to verify OFF and fixed replay at 512 px, 24 steps and CFG 5. Those
+cases have already been inspected for the fixed schedule. Fit the direction on
+separate paired Candlelit and neutral Nova trajectories from the locked native
+sampler. Use a second, prompt-and-seed-disjoint set to set the gate budget on
+active rollouts, and reserve fresh matched cases for evaluation. Cached teacher
+velocities at a shared neutral latent cannot supply the two trajectories.
+Report equal-case Candlelit ON minus OFF and the separate catastrophic-output
+check against matched constant and random controls. The archived RAW192 and
+its preceding FULL cohort keep their source identities. Adaptive output gains
+remain unmeasured. [Shared calibration and controls](https://github.com/HyperGAN/particle-sliders/blob/b1f780decc516808cfd3019d5e5b674457161f86/docs/strength-schedules.md#activation-dependent-steering)
