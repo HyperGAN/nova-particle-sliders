@@ -28,3 +28,14 @@ samples on a fresh CUDA load. [Training and samples](docs/inventory.md)
 To use the published Candlelit adapter, add `--adapter /path/to/RAW.safetensors
 --strength 1` to the render command. Use strength zero for the matched baseline.
 [Download RAW192](http://100.90.104.57:8771/inventory-retune8-nova-candlelit-selected-RAW192.safetensors)
+
+Pass `--step-gains` as a JSON list of nonnegative multipliers to apply a
+scheduled RAW strength. The list must have one gain per `--steps` interval.
+The PNG records the resolved gains and native sigmas. Resolve early and late
+gains on Nova's shifted noise grid and keep guidance and the seed fixed.
+[Scheduled strength guide](https://github.com/HyperGAN/particle-sliders/blob/main/docs/strength-schedules.md)
+
+For Candlelit RAW192 on the native 512 px, 24-step, CFG 5 profile, late-heavy
+strength scored +0.00811 across two matched cases. Early-heavy scored +0.00808
+and constant scored +0.00777 at the same nominal strength budget. All four
+scheduled images passed the separate catastrophic-output check.

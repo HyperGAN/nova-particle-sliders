@@ -4,6 +4,7 @@ from importlib.metadata import distribution, version
 import json
 import math
 from pathlib import Path
+from sys import float_info
 
 import numpy as np
 import torch
@@ -16,6 +17,16 @@ from .prepare import verify
 
 
 PROFILE = "nova-am-v30-flow-euler-shift3"
+
+
+def validate_step_gains(gains, steps):
+    """Return one finite nonnegative multiplier per native denoising step."""
+    if not isinstance(gains, (tuple, list)) or len(gains) != steps:
+        raise ValueError("Nova requires one step gain per denoising step")
+    if any(type(value) not in (int, float) or not 0 <= value <= float_info.max
+           for value in gains):
+        raise ValueError("Nova step gains must be finite and nonnegative")
+    return tuple(map(float, gains))
 
 
 def verify_runtime():
@@ -97,9 +108,17 @@ class NovaRuntime(TurboRuntime):
 
     @torch.no_grad()
     def render(self, prompt, seed, width=512, height=512, steps=24, guidance=5.0,
-               progress=None, cancelled=None):
+               progress=None, cancelled=None, *, step_gains=None, schedule_receipt=None):
         if type(guidance) not in (int, float) or not math.isfinite(guidance) or guidance < 1.:
             raise ValueError("Nova guidance must be finite and at least 1")
+        per_step = None
+        if step_gains is not None:
+            gains = validate_step_gains(step_gains, steps)
+            strengths = self.mixer.strengths.copy()
+            per_step = [{name: strength * gain for name, strength in strengths.items()}
+                        for gain in gains]
+            if any(not math.isfinite(strength) for step in per_step for strength in step.values()):
+                raise ValueError("Nova effective strengths must be finite")
         embedding = self.encode(prompt)
         negative = self.encode("") if guidance > 1. else None
         latent = self.noise(seed, width, height)
@@ -108,7 +127,11 @@ class NovaRuntime(TurboRuntime):
             if cancelled and cancelled():
                 from lumen_studio.runtime import Cancelled
                 raise Cancelled("Generation cancelled")
-            predicted = self.predict(latent, timestep, embedding)
+            if per_step is None:
+                predicted = self.predict(latent, timestep, embedding)
+            else:
+                with self.mixer.scales(per_step[index]):
+                    predicted = self.predict(latent, timestep, embedding)
             if negative is not None:
                 # This is the same conditional-only adapter contract as Anima.
                 with self.mixer.scales({}):
@@ -117,7 +140,12 @@ class NovaRuntime(TurboRuntime):
             latent = self.step(scheduler, predicted, timestep, latent)
             if progress:
                 progress((index + 1) / steps)
-        return self.decode(latent)
+        image = self.decode(latent)
+        if per_step is not None and schedule_receipt is not None:
+            schedule_receipt({
+                "sigmas": scheduler.sigmas.tolist(), "effective_strengths": per_step,
+            })
+        return image
 
     def __enter__(self):
         return self

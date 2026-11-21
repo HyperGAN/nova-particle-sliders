@@ -32,6 +32,7 @@ def main(argv=None):
     draw.add_argument("--guidance", type=float, default=5.0)
     draw.add_argument("--adapter", help="a raw Nova adapter exported as SafeTensors")
     draw.add_argument("--strength", type=float)
+    draw.add_argument("--step-gains", help="JSON list of per-step adapter strength multipliers")
     args = p.parse_args(argv)
     if args.command == "download":
         print(download(args.directory))
@@ -44,19 +45,37 @@ def main(argv=None):
         from .prepare import verify
         print(json.dumps(verify(args.model), indent=2))
     else:
-        from .runtime import NovaRuntime
+        from .runtime import NovaRuntime, validate_step_gains
         strength = (1. if args.adapter else 0.) if args.strength is None else args.strength
         if not math.isfinite(strength) or (strength != 0. and not args.adapter):
             p.error("nonzero strength requires a Nova adapter and must be finite")
+        gains = None
+        if args.step_gains is not None:
+            if not args.adapter:
+                p.error("step gains require a Nova RAW adapter")
+            try:
+                gains = validate_step_gains(json.loads(args.step_gains), args.steps)
+                if any(not math.isfinite(strength * gain) for gain in gains):
+                    raise ValueError("Nova effective strengths must be finite")
+            except ValueError as error:
+                p.error(str(error))
         with NovaRuntime(args.model, args.device) as runtime:
             if args.adapter:
                 from .training import attach_raw_export
                 attach_raw_export(runtime, args.adapter)
+            receipt = {}
             with runtime.mixer.scales({"candlelit": strength}):
                 image = runtime.render(args.prompt, args.seed, width=args.size, height=args.size,
-                                       steps=args.steps, guidance=args.guidance)
+                                       steps=args.steps, guidance=args.guidance, step_gains=gains,
+                                       schedule_receipt=receipt.update)
+            save_options = {}
+            if gains is not None:
+                from PIL.PngImagePlugin import PngInfo
+                metadata = PngInfo()
+                metadata.add_text("nova_strength_schedule", json.dumps(receipt, allow_nan=False))
+                save_options["pnginfo"] = metadata
             with Path(args.output).open("xb") as stream:
-                image.save(stream, format="PNG")
+                image.save(stream, format="PNG", **save_options)
         print(args.output)
 
 
