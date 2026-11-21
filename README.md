@@ -86,6 +86,26 @@ sampler. Use a second, prompt-and-seed-disjoint set to set the gate budget on
 active rollouts, and reserve fresh matched cases for evaluation. Cached teacher
 velocities at a shared neutral latent cannot supply the two trajectories.
 Report equal-case Candlelit ON minus OFF and the separate catastrophic-output
-check against matched constant and random controls. The archived RAW192 and
-its preceding FULL cohort keep their source identities. Adaptive output gains
-remain unmeasured. [Shared calibration and controls](https://github.com/HyperGAN/particle-sliders/blob/b1f780decc516808cfd3019d5e5b674457161f86/docs/strength-schedules.md#activation-dependent-steering)
+check against matched constant and random controls.
+[Shared calibration and controls](https://github.com/HyperGAN/particle-sliders/blob/b1f780decc516808cfd3019d5e5b674457161f86/docs/strength-schedules.md#activation-dependent-steering)
+
+### Candlelit RAW192 exploratory CFP result
+
+The fit used two paired native Nova trajectories. Four of the paper’s ten
+selected features had positive contrast and six were unused zero-contrast
+ties. The fitted CFP threshold fired on 48 of 96 active calibration intervals
+across four Warm Amber prompts transferred from Krea2 and encoded by Nova.
+It fired twice in 48 held-out intervals across workshop and hall.
+
+| Allocation | Mean finished-image gain over OFF | Own sigma-dose-matched constant |
+| --- | ---: | ---: |
+| CFP | +0.003063 | +0.000251 |
+| Random | +0.005997 | +0.006483 |
+
+CFP beat its exact-dose constant on both cases. The archived full-strength
+constant averaged +0.007773 at its higher sigma dose. Both archived OFFs
+reproduced byte for byte, and all eight new images passed the independent
+categorical check. The small fit and large difference in firing rate between
+panels limit this result to the tested cases. The fixed profile remains the
+documented Candlelit recommendation.
+[Exact calibration, doses and per-case evidence](docs/candlelit-cfp-transfer-study.json)

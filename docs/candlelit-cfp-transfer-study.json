@@ -1,0 +1,261 @@
+{
+  "schema": "nova-candlelit-cfp-transfer-study-v1",
+  "paper": "https://arxiv.org/html/2611.18274v1#A2",
+  "profile": {
+    "effect": "Candlelit",
+    "steps": 24,
+    "size": [
+      512,
+      512
+    ],
+    "guidance": 5,
+    "sampler": "shifted Euler",
+    "sigmas": [
+      1.0,
+      0.985714316368103,
+      0.970588207244873,
+      0.9545454382896423,
+      0.9375000596046448,
+      0.9193547964096069,
+      0.8999999761581421,
+      0.8793104290962219,
+      0.8571428060531616,
+      0.8333333134651184,
+      0.8076923489570618,
+      0.7799999117851257,
+      0.75,
+      0.7173912525177002,
+      0.6818181872367859,
+      0.6428571343421936,
+      0.5999999642372131,
+      0.5526316165924072,
+      0.5,
+      0.44117647409439087,
+      0.375,
+      0.30000001192092896,
+      0.2142857164144516,
+      0.11538460850715637,
+      0.0
+    ],
+    "nominal_strength": 1.0,
+    "raw_updates": 192,
+    "weights": "raw",
+    "ema_decay": null,
+    "raw_sha256": "69f0511842b0bb6eaf07ee63e5c619e7a72bee600b52db3a177f70e44d4d5f4e"
+  },
+  "fit": {
+    "paired_nova_trajectories": 2,
+    "selected_signed_contrasts": [
+      0.11075217710012202,
+      0.08461922611912324,
+      0.03418250224520373,
+      0.007952503373381435,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0
+    ],
+    "direction": [
+      0.14491578492312032,
+      0.14337709244953498,
+      0.2526213526070925,
+      -0.008263360296719884,
+      0.39238473084330816,
+      0.19779779919058904,
+      0.4342985774884759,
+      -0.3964271382300089,
+      0.2607833472883664,
+      0.15600498250974745,
+      -0.3413821797092231,
+      -0.024498285352365735,
+      -0.018417968357557074,
+      0.22737982637071907,
+      -0.27869550473652044,
+      -0.1284432102871897
+    ]
+  },
+  "calibration": {
+    "split": "four Krea2 Warm Amber transfer prompts re-encoded and rolled out in Nova",
+    "parameter": 0.016809147316962474,
+    "target_rate": 0.5,
+    "usage": {
+      "fired": 48,
+      "eligible": 96
+    }
+  },
+  "held_out_case_count": 2,
+  "held_out_off_png_parity": 2,
+  "new_passed_categorical_checks": 8,
+  "effect_instrument": {
+    "model": "google/siglip2-base-patch16-224",
+    "revision": "75de2d55ec2d0b4efc50b3e9ad70dba96a7b2fa2"
+  },
+  "effect_metric": "equal-case arithmetic mean of ON1 intensity minus matched OFF0 intensity; mean of three normalized image/text cosine margins",
+  "comparisons": {
+    "cfp": {
+      "effect": 0.003062942375739415,
+      "constant_same_dose_effect": 0.0002514484028021494,
+      "difference": 0.002811493972937266,
+      "cases": [
+        {
+          "case": "workshop-dev",
+          "fired": 1,
+          "eligible": 24,
+          "dose": 0.014285683631896973,
+          "constant_strength": 0.014285683631896973
+        },
+        {
+          "case": "hall-dev",
+          "fired": 1,
+          "eligible": 24,
+          "dose": 0.014285683631896973,
+          "constant_strength": 0.014285683631896973
+        }
+      ],
+      "integrity": "PASS",
+      "matched_constant_integrity": "PASS"
+    },
+    "random": {
+      "effect": 0.005997161070505777,
+      "constant_same_dose_effect": 0.006482654561599096,
+      "difference": -0.0004854934910933188,
+      "cases": [
+        {
+          "case": "workshop-dev",
+          "fired": 16,
+          "eligible": 24,
+          "dose": 0.6577795445919037,
+          "constant_strength": 0.6577795445919037
+        },
+        {
+          "case": "hall-dev",
+          "fired": 13,
+          "eligible": 24,
+          "dose": 0.4599064141511917,
+          "constant_strength": 0.4599064141511917
+        }
+      ],
+      "integrity": "PASS",
+      "matched_constant_integrity": "PASS"
+    }
+  },
+  "arms": {
+    "cfp": {
+      "mean_on_minus_off": 0.003062942375739415,
+      "cases": [
+        {
+          "case": "workshop-dev",
+          "seed": 31,
+          "on_sha256": "794f3276b715b6b812d335d67f1bd98e5e68f430c934b54dd2b3d2293a9041ff",
+          "off_sha256": "116718f687191bfa186176b2e9eef670d1654079b44b96960d20b7275f853b57",
+          "gain": 0.00472730149825414,
+          "excluded_catastrophic_failure": false
+        },
+        {
+          "case": "hall-dev",
+          "seed": 43,
+          "on_sha256": "1e3d6c7f73f7c501d08bcc9ab36dff123ae9214b346a63579574c7347d92ddf4",
+          "off_sha256": "4aac30e974607ccec71acb68d0a1248e8ba72a4830394200e22f640debdb36f1",
+          "gain": 0.0013985832532246907,
+          "excluded_catastrophic_failure": false
+        }
+      ]
+    },
+    "random": {
+      "mean_on_minus_off": 0.005997161070505777,
+      "cases": [
+        {
+          "case": "workshop-dev",
+          "seed": 31,
+          "on_sha256": "373b6f0f89e482ebd2f664b51f4b2fda12439e993db75ded5a1deeb41a7f0994",
+          "off_sha256": "116718f687191bfa186176b2e9eef670d1654079b44b96960d20b7275f853b57",
+          "gain": 0.0062733714779218035,
+          "excluded_catastrophic_failure": false
+        },
+        {
+          "case": "hall-dev",
+          "seed": 43,
+          "on_sha256": "26215665dbfe6bb89021bbef06739138bd5b5583a7b1bb5ce95f50b25243ea58",
+          "off_sha256": "4aac30e974607ccec71acb68d0a1248e8ba72a4830394200e22f640debdb36f1",
+          "gain": 0.005720950663089752,
+          "excluded_catastrophic_failure": false
+        }
+      ]
+    },
+    "cfp_dose_constant": {
+      "mean_on_minus_off": 0.0002514484028021494,
+      "cases": [
+        {
+          "case": "workshop-dev",
+          "seed": 31,
+          "on_sha256": "0747898db2373787e1924c2b2f997140a9a38c2ddd47d4483bfc25e3164c8fcb",
+          "off_sha256": "116718f687191bfa186176b2e9eef670d1654079b44b96960d20b7275f853b57",
+          "gain": -0.0006910637021064758,
+          "excluded_catastrophic_failure": false
+        },
+        {
+          "case": "hall-dev",
+          "seed": 43,
+          "on_sha256": "4a021f2a25ba83cd89f46108d136538eb9aa001acaf0a8b25679574e0e3d0541",
+          "off_sha256": "4aac30e974607ccec71acb68d0a1248e8ba72a4830394200e22f640debdb36f1",
+          "gain": 0.0011939605077107747,
+          "excluded_catastrophic_failure": false
+        }
+      ]
+    },
+    "random_dose_constant": {
+      "mean_on_minus_off": 0.006482654561599096,
+      "cases": [
+        {
+          "case": "workshop-dev",
+          "seed": 31,
+          "on_sha256": "db9e118e1f6b07b9898c978b382302d3d91d4c699c5727feb74bd2073bab8028",
+          "off_sha256": "116718f687191bfa186176b2e9eef670d1654079b44b96960d20b7275f853b57",
+          "gain": 0.0055941541989644366,
+          "excluded_catastrophic_failure": false
+        },
+        {
+          "case": "hall-dev",
+          "seed": 43,
+          "on_sha256": "8609182642e4ba9ef606af06776744f10e99fce28a830df1faa634618eb7c951",
+          "off_sha256": "4aac30e974607ccec71acb68d0a1248e8ba72a4830394200e22f640debdb36f1",
+          "gain": 0.007371154924233755,
+          "excluded_catastrophic_failure": false
+        }
+      ]
+    },
+    "nominal_constant": {
+      "mean_on_minus_off": 0.0077734986941019706,
+      "cases": [
+        {
+          "case": "workshop-dev",
+          "seed": 31,
+          "on_sha256": "f2013fd8db7593acaf04e5c8dbd54ed3068425aa60f0171b9483c11eb1ed640d",
+          "off_sha256": "116718f687191bfa186176b2e9eef670d1654079b44b96960d20b7275f853b57",
+          "gain": 0.009270044664541881,
+          "excluded_catastrophic_failure": false
+        },
+        {
+          "case": "hall-dev",
+          "seed": 43,
+          "on_sha256": "9536befac1ede6bdd389f6ed0b6936add05ca4588350a900cf59f3b35563a183",
+          "off_sha256": "4aac30e974607ccec71acb68d0a1248e8ba72a4830394200e22f640debdb36f1",
+          "gain": 0.006276952723662059,
+          "excluded_catastrophic_failure": false
+        }
+      ]
+    }
+  },
+  "sha256": {
+    "fit": "33ff8baf67a0b21316d21d8f0a6a889065295ecfcfdf64fcd1e40d1aa712b16b",
+    "calibration": "230cbf35e73c0ce7f803bad3ce4308b996c24a1518e9dab6b8202328439bf892",
+    "native": "48038bf097ff59306dcaef47466398a851a223f965924a73985734a74c8102f0",
+    "effect": "163b72ad8953a9c9cd325e7112b6134c835c206e22807ebde5a2144d69011e09",
+    "integrity": "b8e4363f28ccf4cc06247c3553d39e6b493d1e783efd8a01621a1526a3877dad",
+    "pilot_summary": "fe58f09bd91aba9d3f21bdf9468b1e0e61ab8b3cd0b66901d171c4e0cd2d3efd",
+    "off_parity": "6f310f09ba09479f1c6b795b1a5f455d3a2b9d9de986b84f5946964873be71e5",
+    "direction": "c2cd8688714b142fd3b94b344679a193e9b453be1d48f201695cd9306d055ca8"
+  }
+}
