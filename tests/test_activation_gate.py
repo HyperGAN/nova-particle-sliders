@@ -1,4 +1,5 @@
 from contextlib import contextmanager, nullcontext
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -186,3 +187,90 @@ def test_cli_writes_replay_receipt(monkeypatch, tmp_path, shared_wheel):
         receipt = json.loads(image.info["nova_strength_schedule"])
     assert receipt["step_gains"] == [0.0, 1.0]
     assert receipt["raw_sha256"] == digest(raw)
+
+
+def test_measured_clabs_replays_each_archived_projection(shared_wheel):
+    from nova_sliders.measured_clabs import load_preset
+
+    preset = load_preset()
+    assert preset["gate"]["parameter"] == 0.12387705274101016
+    assert preset["calibration"]["usage"] == {"fired": 48, "eligible": 96}
+    assert preset["profile"]["ema_decay"] is None and preset["heldout"]["byte_identical_to_cfp"]
+    assert len(preset["gate"]["direction"]) == 16
+    assert [case["seed"] for case in preset["cases"].values()] == [31, 43]
+    for case in preset["cases"].values():
+        fitted = LatentGatePlan(core_wheel=shared_wheel, seed=case["seed"], **preset["gate"])
+        gate = fitted._gate()
+        decisions = [gate.step(projection) for projection in case["projections"]]
+        assert [choice.probability for choice in decisions] == case["probabilities"]
+        assert [idx for idx, item in enumerate(decisions) if item.fired] == case["fired_intervals"] == [0]
+        assert gate.usage.fired == 1 and gate.usage.eligible == case["eligible"] == 24
+        sigmas = preset["profile"]["sigmas"]
+        dose = sum(preset["profile"]["nominal_strength"] * (sigmas[i] - sigmas[i + 1])
+                   for i in case["fired_intervals"])
+        assert dose == case["sigma_weighted_strength"] == case["matched_constant_strength"]
+
+
+@pytest.mark.parametrize("changed", [None, "projection", "pixels"])
+def test_measured_clabs_cli_checks_trace_before_writing(monkeypatch, tmp_path, shared_wheel, changed):
+    from PIL import Image
+    from nova_sliders import activation_gate, measured_clabs, runtime as runtime_module, training
+    from nova_sliders.checkpoint import digest
+
+    preset = measured_clabs.load_preset()
+    case = preset["cases"]["workshop-dev"]
+    profile = preset["profile"]
+    image = Image.new("RGB", (512, 512), color="black")
+    case["rgb_sha256"] = sha256(image.tobytes()).hexdigest()
+    lock = tmp_path / "nova-lock.json"
+    lock.write_bytes(b"fixture lock identity")
+    raw = tmp_path / "raw.safetensors"
+    raw.write_bytes(b"fixture RAW identity")
+    preset["base_lock_sha256"] = digest(lock)
+    profile["raw_sha256"] = digest(raw)
+    output = tmp_path / "image.png"
+
+    @contextmanager
+    def resident(model, device):
+        assert model == tmp_path and device == "cuda:0"
+        yield SimpleNamespace(mixer=SimpleNamespace(scales=lambda _: nullcontext()))
+
+    def attach(_runtime, path):
+        assert path == raw
+
+    def render(_runtime, prompt, seed, *, width, height, steps, guidance, gate_plan, schedule_receipt):
+        assert (prompt, seed, width, height, steps, guidance) == (case["prompt"], 31, 512, 512, 24, 5)
+        gate_meta = gate_plan._receipt()
+        assert gate_meta["seed"] == seed
+        assert gate_meta["direction"] == torch.tensor(preset["gate"]["direction"], dtype=torch.float32).tolist()
+        gate = gate_plan._gate()
+        timeline = []
+        for index, projection in enumerate(case["projections"]):
+            result = gate.step(projection)
+            timeline.append(dict(interval=index, projection=projection, probability=result.probability,
+                                 fired=result.fired, effective_strength=float(result.fired)))
+        gains = [d["effective_strength"] for d in timeline]
+        if changed == "projection":
+            timeline[-1]["projection"] += 1
+        schedule_receipt(dict(activation_gate=gate_meta, nominal_strength=1., sigmas=profile["sigmas"],
+            decisions=timeline, step_gains=gains, effective_strengths=[{"candlelit": gain} for gain in gains],
+            eligible=24, fired=1, sigma_weighted_strength=case["sigma_weighted_strength"]))
+        return Image.new("RGB", (512, 512), color="white") if changed == "pixels" else image
+
+    monkeypatch.setattr(measured_clabs, "load_preset", lambda: preset)
+    monkeypatch.setattr(measured_clabs, "_configure_replay", lambda: None)
+    monkeypatch.setattr(runtime_module, "NovaRuntime", resident)
+    monkeypatch.setattr(training, "attach_raw_export", attach)
+    monkeypatch.setattr(activation_gate, "render_gated", render)
+    argv = [str(tmp_path), "workshop-dev", str(output), "--adapter", str(raw), "--core-wheel", str(shared_wheel)]
+    if changed:
+        with pytest.raises(ValueError, match="native CLABS trace|finished pixels"):
+            measured_clabs.main(argv)
+        assert not output.exists()
+        return
+    measured_clabs.main(argv)
+    with Image.open(output) as result:
+        receipt = json.loads(result.info["nova_strength_schedule"])
+    assert receipt["case"] == "workshop-dev" and receipt["raw_updates"] == 192
+    assert receipt["ema_decay"] is None and receipt["weights"] == "raw"
+    assert receipt["source_pixels_sha256"] == case["rgb_sha256"]

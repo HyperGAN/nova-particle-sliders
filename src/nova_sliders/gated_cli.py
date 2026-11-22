@@ -7,6 +7,30 @@ from pathlib import Path
 from zipfile import BadZipFile
 
 
+def _render_png(model, prompt, output, *, adapter, gate, strength, seed, size, steps, guidance, device, check=None):
+    from .activation_gate import render_gated
+    from .checkpoint import digest
+    from .runtime import NovaRuntime
+    from .training import attach_raw_export
+    from PIL.PngImagePlugin import PngInfo
+
+    raw_sha256 = digest(adapter)
+    receipt = dict(raw_sha256=raw_sha256, seed=seed, guidance=guidance, width=size, height=size, steps=steps)
+    with NovaRuntime(model, device) as runtime:
+        attach_raw_export(runtime, adapter)
+        if digest(adapter) != raw_sha256:
+            raise ValueError("Nova RAW changed during loading")
+        with runtime.mixer.scales({"candlelit": strength}):
+            image = render_gated(runtime, prompt, seed, width=size, height=size, steps=steps, guidance=guidance,
+                                 gate_plan=gate, schedule_receipt=receipt.update)
+    if check is not None:
+        check(image, receipt)
+    metadata = PngInfo()
+    metadata.add_text("nova_strength_schedule", json.dumps(receipt, allow_nan=False))
+    with output.open("xb") as stream:
+        image.save(stream, format="PNG", pnginfo=metadata)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="nova-gated-render", description=__doc__)
     parser.add_argument("model")
@@ -29,29 +53,12 @@ def main(argv=None):
     if args.size % 16 or not 512 <= args.size <= 1536:
         parser.error("provide a native size of 512–1536 pixels divisible by 16")
 
-    from .activation_gate import LatentGatePlan, render_gated
-    from .checkpoint import digest
-    from .runtime import NovaRuntime
-    from .training import attach_raw_export
-    from PIL.PngImagePlugin import PngInfo
+    from .activation_gate import LatentGatePlan
 
     try:
         plan = LatentGatePlan(core_wheel=args.core_wheel, **json.loads(args.gate_plan.read_text()))
     except (BadZipFile, OSError, TypeError, ValueError) as error:
         parser.error(str(error))
-    raw_sha256 = digest(args.adapter)
-    receipt = dict(raw_sha256=raw_sha256, seed=args.seed, guidance=args.guidance,
-                   width=args.size, height=args.size, steps=args.steps)
-    with NovaRuntime(args.model, args.device) as runtime:
-        attach_raw_export(runtime, args.adapter)
-        if digest(args.adapter) != raw_sha256:
-            raise ValueError("Nova RAW changed during loading")
-        with runtime.mixer.scales({"candlelit": args.strength}):
-            image = render_gated(runtime, args.prompt, args.seed, width=args.size, height=args.size,
-                                 steps=args.steps, guidance=args.guidance, gate_plan=plan,
-                                 schedule_receipt=receipt.update)
-    metadata = PngInfo()
-    metadata.add_text("nova_strength_schedule", json.dumps(receipt, allow_nan=False))
-    with args.output.open("xb") as stream:
-        image.save(stream, format="PNG", pnginfo=metadata)
+    _render_png(args.model, args.prompt, args.output, adapter=args.adapter, gate=plan, strength=args.strength,
+                seed=args.seed, size=args.size, steps=args.steps, guidance=args.guidance, device=args.device)
     print(args.output)

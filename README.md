@@ -111,3 +111,12 @@ panels limit this result to the tested cases. The fixed profile remains the
 documented Candlelit recommendation.
 [Exact calibration, doses and per-case evidence](docs/candlelit-cfp-transfer-study.json) ·
 [Replay the measured CFP pilot](docs/candlelit-cfp-replay.md)
+
+### Candlelit RAW192 CLABS replay
+
+The CLABS bias was measured at 48 firings in 96 calibration intervals. The
+two held-out requests each fired once in 24 intervals and reproduced the
+CFP pilot PNGs byte for byte. CLABS averaged +0.003063 over OFF and +0.002811
+over the dose-matched constant. The replay command checks the saved RAW,
+native sampler, live gate trace, and finished RGB pixels.
+[Run the measured CLABS replay](docs/candlelit-clabs-replay.md)

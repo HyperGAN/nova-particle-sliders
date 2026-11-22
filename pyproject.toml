@@ -21,9 +21,10 @@ native = [
 [project.scripts]
 nova-particle-sliders = "nova_sliders.cli:main"
 nova-gated-render = "nova_sliders.gated_cli:main"
+nova-candlelit-clabs-replay = "nova_sliders.measured_clabs:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-nova_sliders = ["model.json"]
+nova_sliders = ["model.json", "candlelit_clabs_replay.json"]
