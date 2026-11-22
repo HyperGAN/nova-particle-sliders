@@ -109,4 +109,5 @@ reproduced byte for byte, and all eight new images passed the independent
 categorical check. The small fit and large difference in firing rate between
 panels limit this result to the tested cases. The fixed profile remains the
 documented Candlelit recommendation.
-[Exact calibration, doses and per-case evidence](docs/candlelit-cfp-transfer-study.json)
+[Exact calibration, doses and per-case evidence](docs/candlelit-cfp-transfer-study.json) ·
+[Replay the measured CFP pilot](docs/candlelit-cfp-replay.md)

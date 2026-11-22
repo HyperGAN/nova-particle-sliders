@@ -1,0 +1,71 @@
+{
+  "scope": "The two archived Nova Candlelit RAW192 exploratory CFP transfer-pilot cases",
+  "study_sha256": "039cd007062c06bd688d0649f25831e9ed7fbe1e8700598ef93fcd771880c80e",
+  "base_lock_sha256": "d5e90afbf535ff6b307a39509029d2704f49546466d97a2ee0f51b2988c40e39",
+  "raw_sha256": "69f0511842b0bb6eaf07ee63e5c619e7a72bee600b52db3a177f70e44d4d5f4e",
+  "pilot_native_manifest_sha256": "48038bf097ff59306dcaef47466398a851a223f965924a73985734a74c8102f0",
+  "cases": {
+    "workshop-dev": {
+      "prompt": "photorealistic interior photograph of an old carpenter's workshop at night, tools on a wooden bench",
+      "seed": 31,
+      "step_gains": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sigma_weighted_strength": 0.014285683631896973
+    },
+    "hall-dev": {
+      "prompt": "photorealistic interior photograph of a quiet medieval hall, oak beams and a long dining table",
+      "seed": 43,
+      "step_gains": [
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0
+      ],
+      "sigma_weighted_strength": 0.014285683631896973
+    }
+  }
+}
