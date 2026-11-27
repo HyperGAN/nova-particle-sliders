@@ -160,3 +160,5 @@ If OpenCV lives in another environment, set `PARTICLE_VIBE_MATTE_PYTHON` to
 its Python executable. Repeating the command resumes the same output directory.
 The `slider/` directory contains the RAW weights, both provenance sidecars,
 the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
+Open `teachers.html` in the run directory to see each starting image, its three
+candidates and which one qualified across all rounds.
