@@ -1,0 +1,78 @@
+{
+  "vibe": "pirate captain",
+  "model": "Nova Orange AM v6.0",
+  "teachers": 24,
+  "updates": 448,
+  "raw_sha256": "39ed646519ee367ca947cefca2a47227b06b7249490cbcbb5bec6b44f71610a1",
+  "alpha": 1.6875,
+  "search": {
+    "score": 0.44928094125,
+    "trials": [
+      [
+        0.75,
+        0.0
+      ],
+      [
+        1.0,
+        0.13283482500000002
+      ],
+      [
+        1.25,
+        0.3258653875
+      ],
+      [
+        1.5,
+        0.41757836499999995
+      ],
+      [
+        1.625,
+        0.39997884125
+      ],
+      [
+        1.6875,
+        0.44928094125
+      ],
+      [
+        1.75,
+        0.42020790500000005
+      ],
+      [
+        1.8125,
+        0.3701335940114449
+      ],
+      [
+        1.875,
+        0.3961176375
+      ],
+      [
+        2.0,
+        0.3803177666064797
+      ]
+    ]
+  },
+  "ranking": {
+    "score": 0.4324291788392857,
+    "working": 6,
+    "cases": 8,
+    "structure": {
+      "pass": 7,
+      "unmeasured": 1
+    },
+    "uncertain": [
+      "watchmaker"
+    ]
+  },
+  "confirmation": {
+    "score": 0.2777842112860345,
+    "working": 5,
+    "cases": 16,
+    "structure": {
+      "pass": 14,
+      "unmeasured": 2
+    },
+    "uncertain": [
+      "greenhouse",
+      "laboratory"
+    ]
+  }
+}

@@ -162,3 +162,5 @@ The `slider/` directory contains the RAW weights, both provenance sidecars,
 the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
 Open `teachers.html` in the run directory to see each starting image, its three
 candidates and which one qualified across all rounds.
+
+Pirate Captain trained on 24 qualified pairs. Strength 1.6875 worked on six of eight ranking characters and five of sixteen held-out confirmation scenes. The structure check passed 21 of the 24 edits and left three uncertain. [Labeled OFF/ON samples](docs/pirate-captain-448/samples.jpg) · [Measured scores](docs/pirate-captain-448/measurement.json)
