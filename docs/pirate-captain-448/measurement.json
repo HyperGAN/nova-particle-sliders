@@ -74,5 +74,13 @@
       "greenhouse",
       "laboratory"
     ]
+  },
+  "independent_cuda_render": {
+    "case": "ranger",
+    "seed": 552242,
+    "alpha": 1.6875,
+    "expected_rgb_sha256": "d79dd46a0f24fca72ffad4d29649acd054ad818001b3e9cd87d273ab601d42e4",
+    "replay_rgb_sha256": "d79dd46a0f24fca72ffad4d29649acd054ad818001b3e9cd87d273ab601d42e4",
+    "exact": true
   }
 }
