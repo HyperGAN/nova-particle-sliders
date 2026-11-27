@@ -111,7 +111,7 @@ class NovaRuntime(TurboRuntime):
 
     @torch.no_grad()
     def render(self, prompt, seed, width=512, height=512, steps=24, guidance=5.0,
-               progress=None, cancelled=None, *, step_gains=None, schedule_receipt=None):
+               progress=None, cancelled=None, *, step_gains=None, schedule_receipt=None, observe=None):
         if type(guidance) not in (int, float) or not math.isfinite(guidance) or guidance < 1.:
             raise ValueError("Nova guidance must be finite and at least 1")
         per_step = None
@@ -135,6 +135,8 @@ class NovaRuntime(TurboRuntime):
             else:
                 with self.mixer.scales(per_step[index]):
                     predicted = self.predict(latent, timestep, embedding)
+            if observe is not None:
+                observe(index, latent, timestep, embedding, predicted)
             if negative is not None:
                 # This is the same conditional-only adapter contract as Anima.
                 with self.mixer.scales({}):

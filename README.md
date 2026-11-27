@@ -10,7 +10,7 @@ model to the original Civitai SHA-256. [Model inventory](docs/inventory.md)
 From the Nova project directory, install the package and native dependencies.
 
 ```sh
-pip install '.[native]'
+pip install --find-links vendor '.[native]'
 nova-particle-sliders download ./models/nova-source
 nova-particle-sliders prepare ./models/nova-source/NovaRealityAMV30.safetensors /path/to/prepared/anima ./models/nova
 nova-particle-sliders render ./models/nova 'A rain-soaked train platform at dusk, reflected tungsten lights' nova.png
@@ -137,3 +137,26 @@ CFP pilot PNGs byte for byte. CLABS averaged +0.003063 over OFF and +0.002811
 over the dose-matched constant. The replay command checks the saved RAW,
 native sampler, live gate trace, and finished RGB pixels.
 [Run the measured CLABS replay](docs/candlelit-clabs-replay.md)
+
+
+### Train a character vibe
+
+Provide a character or wardrobe phrase. The trainer compares three outfits per scene,
+checks for an intact subject, and keeps qualified teachers across fresh-seed rounds.
+It freezes the selected pairs on both native sampler trajectories, fits 448 raw EMPF
+updates, then selects a constant strength on four characters. Use `--measure` to
+also score eight ranking and sixteen confirmation cases.
+
+```sh
+nova-particle-sliders --vibe "pirate captain" --measure
+```
+
+The native model defaults to `/mnt/nvme/sliders/model-cache/nova-orange-am-v6/diffusers`.
+Set `NOVA_ORANGE_MODEL` or pass `--model` to override it. Supply the NanoGPT
+Decisions credential in `NANOGPT_API_KEY` and the U²-Net model in
+`~/.u2net/u2net.onnx` or `U2NET_MODEL`. The model SHA-256 is
+`8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491`.
+If OpenCV lives in another environment, set `PARTICLE_VIBE_MATTE_PYTHON` to
+its Python executable. Repeating the command resumes the same output directory.
+The `slider/` directory contains the RAW weights, both provenance sidecars,
+the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
