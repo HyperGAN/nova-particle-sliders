@@ -11,10 +11,28 @@ from urllib.request import Request, urlopen
 
 
 PREFIX = "model.diffusion_model."
+REALITY = 3475817
+ORANGE = 3471337
+RELEASES = {"reality-v3": REALITY, "orange-v6": ORANGE}
+DELIVERY_HOSTS = {
+    "b2-large.civitai.com",
+    "civitai-delivery-worker-prod.5ac0637cfd0766c97916cefa3764fbdf.r2.cloudflarestorage.com",
+}
 
 
-def spec():
-    return json.loads(files("nova_sliders").joinpath("model.json").read_text())
+def spec(version_id=REALITY):
+    info = json.loads(files("nova_sliders").joinpath("model.json").read_text())
+    if version_id == REALITY:
+        return info
+    if version_id != ORANGE:
+        raise ValueError(f"unknown Nova version {version_id}")
+    # Both checkpoints share the Anima converter, component pins and geometry.
+    return dict(info, model="Nova Orange AM", release="v6.0:2.9B", model_id=2606801,
+                version_id=ORANGE, file_id=3375607, filename="NovaOrangeAMV60.safetensors",
+                bytes=5844032624, sha256="3d0f21b81362a9157238782a3498c71407bb378a1c23971b095526722c893ce4",
+                source_url="https://civitai.red/models/2606801/nova-orange-am?modelVersionId=3471337",
+                metadata_url="https://civitai.red/api/v1/model-versions/3471337",
+                download_url="https://civitai.red/api/download/models/3471337?fileId=3375607")
 
 
 def digest(path):
@@ -22,20 +40,21 @@ def digest(path):
         return file_digest(f, "sha256").hexdigest()
 
 
-def download(directory):
-    info = spec()
+def download(directory, version_id=REALITY):
+    info = spec(version_id)
     directory = Path(directory).expanduser()
     directory.mkdir(parents=True, exist_ok=True)
     result = directory / info["filename"]
     if result.exists():
-        inspect(result)
+        inspect(result, version_id)
         return result
     temporary = result.with_name(result.name + f".downloading-{os.getpid()}")
     request = Request(info["download_url"], headers={"User-Agent": "Mozilla/5.0", "Accept": "*/*"})
     hasher, size = sha256(), 0
     try:
         with urlopen(request, timeout=45) as response, temporary.open("xb") as f:
-            if response.status != 200 or urlsplit(response.url).hostname != "b2-large.civitai.com":
+            location = urlsplit(response.url)
+            if response.status != 200 or location.scheme != "https" or location.hostname not in DELIVERY_HOSTS:
                 raise RuntimeError("unexpected Civitai download response")
             while block := response.read(8 * 1024 * 1024):
                 size += len(block)
@@ -53,12 +72,12 @@ def download(directory):
         temporary.unlink(missing_ok=True)
 
 
-def inspect(path):
+def inspect(path, version_id=REALITY):
     """Verify the complete file and its exact 40-block/native conditioner layout."""
-    info = spec()
+    info = spec(version_id)
     path = Path(path)
     if path.stat().st_size != info["bytes"] or digest(path) != info["sha256"]:
-        raise ValueError("the complete Nova Reality AM v3.0 checkpoint must match its pinned SHA-256")
+        raise ValueError(f"{info['model']} {info['release']} checkpoint differs from its pinned size or SHA-256")
     with path.open("rb") as f:
         header_size = struct.unpack("<Q", f.read(8))[0]
         if not 0 < header_size <= 16 * 1024**2:

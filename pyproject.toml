@@ -4,8 +4,8 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "nova-particle-sliders"
-version = "0.2.1"
-description = "Particle Sliders for Crody's Nova Reality AM v3.0 Anima checkpoint"
+version = "0.3.0"
+description = "Particle Sliders for Crody's Nova Reality AM and Nova Orange AM Anima checkpoints"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []

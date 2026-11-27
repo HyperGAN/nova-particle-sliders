@@ -1,10 +1,10 @@
-"""Command-line preparation and native rendering for Nova Reality AM."""
+"""Command-line preparation and native rendering for Nova Reality AM and Orange AM."""
 import argparse
 import json
 import math
 from pathlib import Path
 
-from .checkpoint import download, inspect
+from .checkpoint import RELEASES, download, inspect
 
 
 def main(argv=None):
@@ -33,14 +33,16 @@ def main(argv=None):
     draw.add_argument("--adapter", help="a raw Nova adapter exported as SafeTensors")
     draw.add_argument("--strength", type=float)
     draw.add_argument("--step-gains", help="JSON list of per-step adapter strength multipliers")
+    for command in (fetch, info, prep):
+        command.add_argument("--release", choices=RELEASES, default="reality-v3")
     args = p.parse_args(argv)
     if args.command == "download":
-        print(download(args.directory))
+        print(download(args.directory, RELEASES[args.release]))
     elif args.command == "inspect":
-        print(json.dumps(inspect(args.checkpoint), indent=2))
+        print(json.dumps(inspect(args.checkpoint, RELEASES[args.release]), indent=2))
     elif args.command == "prepare":
         from .prepare import prepare
-        print(prepare(args.checkpoint, args.shared_anima, args.output, args.converter_dir))
+        print(prepare(args.checkpoint, args.shared_anima, args.output, args.converter_dir, version_id=RELEASES[args.release]))
     elif args.command == "verify":
         from .prepare import verify
         print(json.dumps(verify(args.model), indent=2))

@@ -13,7 +13,7 @@ from lumen_studio.backends.anima import TurboRuntime
 from lumen_studio.core_source import verify_core
 from lumen_studio.particles import Mixer
 
-from .checkpoint import spec
+from .checkpoint import ORANGE, spec
 from .prepare import verify
 
 
@@ -61,13 +61,14 @@ class NovaRuntime(TurboRuntime):
         if not torch.cuda.is_bf16_supported():
             raise RuntimeError("Nova expects CUDA with BF16 support")
         self.dtype = torch.bfloat16
+        info = spec(self.lock["version_id"])
         self.identity = {
-            "model": "Nova Reality AM v3.0:2.9B",
+            "model": f"{info['model']} {info['release']}",
             "civitai_version": self.lock["version_id"],
             "base_sha256": self.lock["source_sha256"],
             "transformer_layers": self.lock["transformer_blocks"],
             "prepared_files": dict(self.lock["files"]),
-            "native_profile": PROFILE,
+            "native_profile": ("nova-orange-am-v60-flow-euler-shift3" if info["version_id"] == ORANGE else PROFILE),
         }
         self.pipe = AnimaAutoBlocks().init_pipeline()
         modules = {}

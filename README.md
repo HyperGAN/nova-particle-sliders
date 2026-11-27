@@ -1,6 +1,6 @@
 # Nova Particle Sliders
 
-A CUDA image-slider integration for Crody's **Nova Reality AM v3.0:2.9B**.
+A CUDA image-slider integration for Crody's **Nova Reality AM v3.0:2.9B** and **Nova Orange AM v6.0:2.9B**.
 The pinned Anima checkpoint has a 40-block transformer. Nova uses the upstream
 Anima conversion mapping with the verified Nova depth, and binds each prepared
 model to the original Civitai SHA-256. [Model inventory](docs/inventory.md)
@@ -23,6 +23,23 @@ checkpoint, and `verify` checks the prepared directory. The renderer uses a
 declared Diffusers flow-matching profile. Candlelit completed 256 stock EMPF
 updates. RAW192 had the highest measured effect and reproduced both native
 samples on a fresh CUDA load. [Training and samples](docs/inventory.md)
+
+### Nova Orange AM v6.0
+
+Use the Orange release selector for the download and conversion. The prepared
+directory carries its own base identity. Both versions use the same verified
+Anima text encoder, VAE and tokenizers. [Publisher version](https://civitai.com/models/2606801/nova-orange-am?modelVersionId=3471337)
+
+```sh
+nova-particle-sliders download ./models/orange-source --release orange-v6
+nova-particle-sliders prepare ./models/orange-source/NovaOrangeAMV60.safetensors /path/to/prepared/anima ./models/orange --release orange-v6
+nova-particle-sliders render ./models/orange 'anime illustration, portrait of an adult astronomer with a brass telescope, sunset sky' astronomer.png --seed 109
+```
+
+The November 27 trial rendered three matched 512 px cases on the native 24-step
+Euler profile at CFG 5. Orange drew a cel-shaded astronomer. Reality drew a
+photographic portrait. Orange's workshop had a wide black border. The released
+Candlelit RAW192 adapter belongs to Reality. [Matched images](docs/nova-comparison.jpg)
 
 New training uses stock ParticleGAN 0.11.1 EMPF and a distinct deterministic
 seed namespace for fresh initialization. It keeps the host's initialization
