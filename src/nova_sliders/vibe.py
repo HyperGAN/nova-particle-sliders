@@ -1,4 +1,4 @@
-"""Native Orange AM host for the shared image character-vibe process."""
+"""Native Orange AM host for the shared image-vibe workflow."""
 from .runtime import NovaRuntime
 from .checkpoint import ORANGE
 

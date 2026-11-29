@@ -139,28 +139,33 @@ native sampler, live gate trace, and finished RGB pixels.
 [Run the measured CLABS replay](docs/candlelit-clabs-replay.md)
 
 
-### Train a character vibe
+### Train a visual effect slider
 
-Provide a character or wardrobe phrase. The trainer compares three outfits per scene,
-checks for an intact subject, and keeps qualified teachers across fresh-seed rounds.
-It freezes the selected pairs on both native sampler trajectories, fits 448 raw EMPF
-updates, then selects a constant strength on four characters. Use `--measure` to
-also score eight ranking and sixteen confirmation cases.
+Provide a phrase such as `soft evening light` or `pirate captain`. The trainer
+compares three treatments per teaching scene and checks the effect, structure
+and consistency with the unedited image. At least 16 scenes must qualify within
+four seed rounds. The trainer captures the full response field on both native
+trajectories and checks rendered images during the 448-update EMPF fit.
 
 ```sh
-nova-particle-sliders --vibe "pirate captain" --measure
+nova-particle-sliders --vibe "soft evening light" --measure
 ```
 
 The native model defaults to `/mnt/nvme/sliders/model-cache/nova-orange-am-v6/diffusers`.
-Set `NOVA_ORANGE_MODEL` or pass `--model` to override it. Supply the NanoGPT
-Decisions credential in `NANOGPT_API_KEY` and the U²-Net model in
-`~/.u2net/u2net.onnx` or `U2NET_MODEL`. The model SHA-256 is
-`8d10d2f3bb75ae3b6d527c77944fc5e7dcd94b29809d47a739a7a728a912b491`.
-If OpenCV lives in another environment, set `PARTICLE_VIBE_MATTE_PYTHON` to
-its Python executable. Repeating the command resumes the same output directory.
-The `slider/` directory contains the RAW weights, both provenance sidecars,
-the selected strength in `use.json` and twelve matched samples in `samples.jpg`.
-Open `teachers.html` in the run directory to see each starting image, its three
-candidates and which one qualified across all rounds.
+Set `NOVA_ORANGE_MODEL` or pass `--model` to override it. The default prompt
+writer and image judges use `NANOGPT_API_KEY`. Python callers can pass their
+run-scoped provider to `nova_sliders.cli.main(argv, provider=provider)`.
+Repeating the command resumes the same output directory. Resuming a character-v1 run starts the new workflow
+in its `scene-v2/` subdirectory.
 
-Pirate Captain trained on 24 qualified pairs. Strength 1.6875 worked on six of eight ranking characters and five of sixteen held-out confirmation scenes. The structure check passed 21 of the 24 edits and left three uncertain. [Labeled OFF/ON samples](docs/pirate-captain-448/samples.jpg) · [Measured scores](docs/pirate-captain-448/measurement.json)
+Strength search uses four matched scenes. An edit must improve on its baseline
+and pass the eight-scene ranking and sixteen-scene confirmation panels before
+the trainer writes `slider/`. The `--measure` option prints the panel scores.
+The export includes RAW weights, provenance sidecars, the selected strength in
+`use.json` and twelve matched samples in `samples.jpg`. Open `teachers.html`
+in the run directory to inspect the candidate images and selections.
+
+The vendored image workflow was built from
+[particle-sliders at 71e3e6a](https://github.com/HyperGAN/particle-sliders/tree/71e3e6a4a92995874bddd3d511d2c8ed14668c4f/packages/particle-sliders-vibe).
+
+The earlier character-only workflow trained Pirate Captain on 24 qualified pairs. Strength 1.6875 worked on six of eight ranking characters and five of sixteen held-out confirmation scenes. The structure check passed 21 of the 24 edits and left three uncertain. [Labeled OFF/ON samples](docs/pirate-captain-448/samples.jpg) · [Measured scores](docs/pirate-captain-448/measurement.json)
