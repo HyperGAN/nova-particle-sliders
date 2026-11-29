@@ -12,7 +12,7 @@ dependencies = []
 
 [project.optional-dependencies]
 native = [
-    "particle-sliders-vibe[image]==0.2.0",
+    "particle-sliders-vibe[image]==0.3.1",
     "anima-particle-sliders[native] @ git+https://github.com/HyperGAN/anima-particle-sliders.git@c4b0e86e78670f21ffa5e7545b244d0f9e63cea6",
     "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@507168a241e237fc3d5f1032a8137196fa3c3562#subdirectory=packages/particle-sliders-core",
     "particlegan==0.11.1",

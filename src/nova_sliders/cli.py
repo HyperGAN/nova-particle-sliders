@@ -7,16 +7,24 @@ from pathlib import Path
 from .checkpoint import RELEASES, download, inspect
 
 
-def main(argv=None):
+def main(argv=None, *, provider=None):
     import sys
     argv = sys.argv[1:] if argv is None else list(argv)
     if any(arg == "--vibe" or arg.startswith("--vibe=") for arg in argv):
         from particle_sliders_vibe.image_cli import entry
+
         def host(model):
             from .vibe import VibeHost
             return VibeHost(model)
-        return entry(argv, product="nova-particle-sliders", env_model="NOVA_ORANGE_MODEL",
-                     default_model="/mnt/nvme/sliders/model-cache/nova-orange-am-v6/diffusers", host_factory=host)
+
+        return entry(
+            argv,
+            product="nova-particle-sliders",
+            env_model="NOVA_ORANGE_MODEL",
+            default_model="/mnt/nvme/sliders/model-cache/nova-orange-am-v6/diffusers",
+            host_factory=host,
+            provider=provider,
+        )
     p = argparse.ArgumentParser(prog="nova-particle-sliders", description=__doc__)
     commands = p.add_subparsers(dest="command", required=True)
     fetch = commands.add_parser("download", help="download and verify the pinned Civitai version")
@@ -44,7 +52,7 @@ def main(argv=None):
     draw.add_argument("--step-gains", help="JSON list of per-step adapter strength multipliers")
     for command in (fetch, info, prep):
         command.add_argument("--release", choices=RELEASES, default="reality-v3")
-    p.epilog = 'Train a character slider with --vibe "pirate captain". Use --vibe PHRASE --help for its options.'
+    p.epilog = 'Train a visual effect slider with --vibe "pirate captain". Use --vibe PHRASE --help for its options.'
     args = p.parse_args(argv)
     if args.command == "download":
         print(download(args.directory, RELEASES[args.release]))
