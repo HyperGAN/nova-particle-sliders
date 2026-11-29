@@ -62,6 +62,31 @@ strength scored +0.00811 across two matched cases. Early-heavy scored +0.00808
 and constant scored +0.00777 at the same nominal strength budget. All four
 scheduled images passed the separate catastrophic-output check.
 
+## Merge a rack
+
+Install the product with `.[native,merge]` alongside the core CLI. Merge native
+RAW checkpoints from the same prepared Nova release using signed strengths.
+
+```sh
+particle-slider merge --model nova-reality-am-v3 \
+  --slider first.safetensors 1 --slider second.safetensors -0.375 \
+  --out nova-blend.safetensors
+nova-particle-sliders render ./models/nova 'A rain-soaked platform at dusk' blend.png \
+  --adapter nova-blend.safetensors --strength 1
+```
+
+For Orange use `nova-orange-am-v6` and Orange checkpoints. The single file
+preserves each source's particle cloud and router, including nested blends.
+The regular renderer applies the outer strength and any step gains to the
+whole blend. At zero the native mixer returns the base output. Storage
+deduplicates identical native files. Distinct RAW checkpoints retain their
+original size and precision.
+
+The published Reality Candlelit RAW192 and RAW256 at 1 and −0.375 matched
+the original rack exactly on all 320 projections. On the native 512 px,
+eight-step Euler render at seed 111, the saved file replayed identical pixels
+at strength one and the baseline at zero. Orange uses its own base identity.
+
 ## Calibrated live gating
 
 `nova-gated-render` uses the native Nova scheduler and reads the live latent
