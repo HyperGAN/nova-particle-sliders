@@ -2,7 +2,6 @@
 from contextlib import contextmanager
 from dataclasses import replace
 from hashlib import sha256
-import json
 import math
 from pathlib import Path
 
@@ -19,18 +18,11 @@ from particle_sliders.restoration import native_cleanup
 from particle_sliders.weight_policy import require_no_weight_ema
 from particlegan import init as pg_init
 from particlegan.recipes import get_recipe
-from safetensors import safe_open
 
 from .checkpoint import digest
 
 
-RAW_PROFILE = "nova-empf-raw-velocity"
-# Exact on-disk format identifiers from published and previously qualified RAW exports.
-_RAW_PROFILES = (
-    RAW_PROFILE,
-    "nova-pg0101-empf-raw-velocity",
-    "nova-pg0110-empf-raw-velocity",
-)
+from .merge import RAW_PROFILE, attach_raw_export
 
 
 def rates_for_lr8():
@@ -160,19 +152,3 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
             runtime.mixer.close()
         finally:
             restore()
-
-
-def attach_raw_export(runtime, path):
-    """Attach a live-weight Nova adapter only after exact model and recipe checks."""
-    with safe_open(path, framework="pt", device="cpu") as f:
-        metadata = json.loads(f.metadata()["anima"])
-    profile = metadata.get("normalization", {})
-    if (metadata.get("model_identity") != runtime.identity or metadata.get("weights") != "live"
-            or profile.get("profile") not in _RAW_PROFILES
-            or "ema_decay" not in profile or profile["ema_decay"] is not None):
-        raise ValueError("Nova requires a RAW EMPF adapter for this exact model")
-    adapter = ParticleAdapter(runtime.transformer).to(runtime.device)
-    if adapter.load_export(path, model_identity=runtime.identity) != metadata:
-        raise ValueError("Nova RAW adapter metadata changed during load")
-    runtime.mixer.add("candlelit", adapter.eval())
-    return metadata

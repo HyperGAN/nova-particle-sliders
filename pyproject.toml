@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
+merge = ["particle-slider-merging @ git+https://github.com/HyperGAN/particle-sliders.git@1b30c5aae5c51813ab41c95c420983dca72a43ba#subdirectory=packages/particle-slider-merging"]
 native = [
     "particle-sliders-vibe[image]==0.3.1",
     "anima-particle-sliders[native] @ git+https://github.com/HyperGAN/anima-particle-sliders.git@c4b0e86e78670f21ffa5e7545b244d0f9e63cea6",
@@ -18,6 +19,10 @@ native = [
     "particlegan==0.11.1",
     "safetensors>=0.4,<1",
 ]
+
+[project.entry-points."particle_sliders.merge_backends"]
+nova-reality-am-v3 = "nova_sliders.merge:merge"
+nova-orange-am-v6 = "nova_sliders.merge:merge"
 
 [project.scripts]
 nova-particle-sliders = "nova_sliders.cli:main"
