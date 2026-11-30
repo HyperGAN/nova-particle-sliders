@@ -13,7 +13,7 @@ dependencies = []
 [project.optional-dependencies]
 merge = ["particle-slider-merging @ git+https://github.com/HyperGAN/particle-sliders.git@1b30c5aae5c51813ab41c95c420983dca72a43ba#subdirectory=packages/particle-slider-merging"]
 native = [
-    "particle-sliders-vibe[image]==0.3.1",
+    "particle-sliders-vibe[image]==0.3.2",
     "anima-particle-sliders[native] @ git+https://github.com/HyperGAN/anima-particle-sliders.git@c4b0e86e78670f21ffa5e7545b244d0f9e63cea6",
     "particle-sliders-core @ git+https://github.com/HyperGAN/particle-sliders.git@507168a241e237fc3d5f1032a8137196fa3c3562#subdirectory=packages/particle-sliders-core",
     "particlegan==0.11.1",
