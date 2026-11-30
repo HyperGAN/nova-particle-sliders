@@ -191,6 +191,6 @@ The export includes RAW weights, provenance sidecars, the selected strength in
 in the run directory to inspect the candidate images and selections.
 
 The vendored image workflow was built from
-[particle-sliders at 71e3e6a](https://github.com/HyperGAN/particle-sliders/tree/71e3e6a4a92995874bddd3d511d2c8ed14668c4f/packages/particle-sliders-vibe).
+[particle-sliders at 0298816](https://github.com/HyperGAN/particle-sliders/tree/02988161e1dc91693a6509132af722b0a7be0c1d/packages/particle-sliders-vibe).
 
 The earlier character-only workflow trained Pirate Captain on 24 qualified pairs. Strength 1.6875 worked on six of eight ranking characters and five of sixteen held-out confirmation scenes. The structure check passed 21 of the 24 edits and left three uncertain. [Labeled OFF/ON samples](docs/pirate-captain-448/samples.jpg) · [Measured scores](docs/pirate-captain-448/measurement.json)
