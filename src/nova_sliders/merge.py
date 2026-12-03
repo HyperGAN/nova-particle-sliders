@@ -8,8 +8,10 @@ from torch import nn
 from .checkpoint import ORANGE, REALITY, spec
 
 MODELS = {"nova-reality-am-v3": REALITY, "nova-orange-am-v6": ORANGE}
-RAW_PROFILE = "nova-empf-raw-velocity"
-_RAW_PROFILES = {RAW_PROFILE, "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity"}
+RAW_PROFILE = "nova-unified-v17-raw-velocity"
+_RAW_PROFILES = {
+    RAW_PROFILE, "nova-empf-raw-velocity", "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity",
+}
 
 
 def _check_raw(meta, identity):
@@ -17,7 +19,7 @@ def _check_raw(meta, identity):
     if (meta.get("model_identity") != identity or meta.get("weights") != "live"
             or profile.get("profile") not in _RAW_PROFILES or "ema_decay" not in profile
             or profile["ema_decay"] is not None):
-        raise ValueError("Nova requires a RAW EMPF adapter for this exact model")
+        raise ValueError("Nova requires a supported RAW adapter for this exact model")
 
 
 def _validate_source(path, model):

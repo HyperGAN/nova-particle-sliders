@@ -16,7 +16,7 @@
   "transformer_blocks": 40,
   "text_conditioner_blocks": 6,
   "checkpoint_parameters": 2921547264,
-  "particle_gan": "0.11.1",
+  "particle_gan": "0.16.0",
   "diffusers_revision": "d5baa4fb548294f47dbca49890abd4b291204c60",
   "converter_files": {
     "convert_anima_to_diffusers.py": "aa806278cb19658aa4eb33f15f57e09f7fb5bc47795ac711860cfc888344e0dc",
