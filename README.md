@@ -168,9 +168,10 @@ native sampler, live gate trace, and finished RGB pixels.
 
 Provide a phrase such as `soft evening light` or `pirate captain`. The trainer
 compares three treatments per teaching scene and checks the effect, structure
-and consistency with the unedited image. At least 16 scenes must qualify within
-four seed rounds. The trainer captures the full response field on both native
-trajectories and checks rendered images during the 448-update EMPF fit.
+and consistency with the unedited image. The trainer keeps qualified pairs and
+adds new scenes until 16 distinct scenes qualify. It captures the full response
+field on both native trajectories and checks rendered images during the
+448-update EMPF fit.
 
 ```sh
 nova-particle-sliders --vibe "soft evening light" --measure
@@ -183,6 +184,10 @@ run-scoped provider to `nova_sliders.cli.main(argv, provider=provider)`.
 Repeating the command resumes the same output directory. Resuming a character-v1 run starts the new workflow
 in its `scene-v2/` subdirectory.
 
+If a checkpoint screen has an inconclusive structure reading, the retry uses
+the saved OFF and ON images at their original seed and retries the missing
+reading. A measured screen that failed every strength stays failed.
+
 Strength search uses four matched scenes. An edit must improve on its baseline
 and pass the eight-scene ranking and sixteen-scene confirmation panels before
 the trainer writes `slider/`. The `--measure` option prints the panel scores.
@@ -191,6 +196,6 @@ The export includes RAW weights, provenance sidecars, the selected strength in
 in the run directory to inspect the candidate images and selections.
 
 The vendored image workflow was built from
-[particle-sliders at 0298816](https://github.com/HyperGAN/particle-sliders/tree/02988161e1dc91693a6509132af722b0a7be0c1d/packages/particle-sliders-vibe).
+[particle-sliders at 8d3ecdc](https://github.com/HyperGAN/particle-sliders/tree/8d3ecdc9b9e6b851d18f2ed55ac4eec44ac5456d/packages/particle-sliders-vibe).
 
 The earlier character-only workflow trained Pirate Captain on 24 qualified pairs. Strength 1.6875 worked on six of eight ranking characters and five of sixteen held-out confirmation scenes. The structure check passed 21 of the 24 edits and left three uncertain. [Labeled OFF/ON samples](docs/pirate-captain-448/samples.jpg) · [Measured scores](docs/pirate-captain-448/measurement.json)
