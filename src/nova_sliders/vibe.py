@@ -1,6 +1,8 @@
 """Native Orange AM host for the shared image-vibe workflow."""
-from .runtime import NovaRuntime
 from .checkpoint import ORANGE
+from .merge import RAW_PROFILE, attach_raw_export
+from .runtime import NovaRuntime
+from .training import base_rates, game_for
 
 
 class VibeHost:
@@ -18,9 +20,9 @@ class VibeHost:
             return rt.render(prompt, seed, width=self.profile["size"], height=self.profile["size"],
                              steps=self.profile["steps"], guidance=self.profile["guidance"])
 
-    rates = (.0001875, .018, .03)
-    rate_source = "Nova Reality Candlelit family rate, unqualified on Orange"
-    raw_profile = "nova-empf-raw-velocity"
+    rates = base_rates()
+    rate_source = "ParticleGAN 0.16.0 Unified v17 starting rates, unqualified on Orange"
+    raw_profile = RAW_PROFILE
 
     def encode(self, prompt):
         return self.runtime.encode(prompt)
@@ -43,10 +45,8 @@ class VibeHost:
         return PreparedResponse(row, record["target"], record["neutral"])
 
     def attach(self, path):
-        from .training import attach_raw_export
         return attach_raw_export(self.runtime, path)
 
     def game(self, rows, conditions, initial, seed, horizon, overrides):
-        from .training import game_for
         return game_for(self.runtime, rows, conditions, initial=initial, seed=seed, total_steps=horizon,
                         overrides=overrides, ema_decay=None)

@@ -1,4 +1,4 @@
-"""Bind the stock ParticleGAN EMPF game to native Nova response pairs."""
+"""Bind the stock ParticleGAN Unified v17 game to native Nova response pairs."""
 from contextlib import contextmanager
 from dataclasses import replace
 from hashlib import sha256
@@ -16,18 +16,20 @@ from particle_sliders.backends import PreparedResponse, ResponseRow
 from particle_sliders.engine import ConditionalParticleGAN, _hash
 from particle_sliders.restoration import native_cleanup
 from particle_sliders.weight_policy import require_no_weight_ema
+from particlegan import DEFAULT_RECIPE, get_recipe
 from particlegan import init as pg_init
-from particlegan.recipes import get_recipe
 
 from .checkpoint import digest
-
-
 from .merge import RAW_PROFILE, attach_raw_export
 
 
+def base_rates():
+    recipe = get_recipe(DEFAULT_RECIPE)
+    return recipe.lr, recipe.lr * recipe.d_lr_mult, recipe.lr * recipe.prior_lr_mult
+
+
 def rates_for_lr8():
-    recipe = get_recipe("empf", batch_size=2, total_steps=8, num_particles=128, z_dim=4)
-    rates = (recipe.lr, recipe.lr * recipe.d_lr_mult, recipe.lr * recipe.prior_lr_mult)
+    rates = base_rates()
     yield "center", rates, {}
     for axis, name in enumerate(("g", "d", "bank")):
         for factor, label in ((.5, "half"), (2., "double")):
@@ -141,7 +143,7 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
         backend = AnimaRuntimeResponseAdapter(runtime, adapter, "candlelit")
         game = ConditionalParticleGAN(
             backend, rows, critic, conditions=conditions, particles=adapter.particles,
-            preset="empf", batch_size=2, seed=seed, total_steps=total_steps,
+            preset=DEFAULT_RECIPE, batch_size=2, seed=seed, total_steps=total_steps,
             optimizer_dense_profile="recipe", recipe_overrides=overrides,
         )
         if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:

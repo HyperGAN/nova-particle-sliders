@@ -7,6 +7,7 @@ from torch import nn
 
 from lumen_studio.particles import Mixer, ParticleAdapter
 from particle_sliders.engine import _hash
+from particlegan import get_recipe
 
 from nova_sliders.checkpoint import digest
 from nova_sliders.training import RAW_PROFILE, attach_raw_export, game_for, rates_for_lr8, read_rows
@@ -48,7 +49,7 @@ def teacher_rows(runtime, directory):
     return read_rows(index, runtime, spatial_shape=(4, 4))
 
 
-def test_live_empf_updates_and_resumes_exactly(tmp_path):
+def test_live_unified_v17_updates_and_resumes_exactly(tmp_path):
     threads = torch.get_num_threads()
     torch.set_num_threads(2)
     try:
@@ -64,7 +65,7 @@ def test_live_empf_updates_and_resumes_exactly(tmp_path):
 def verify_training(runtime, rows, conditions):
     base_hash = _hash(runtime.transformer.state_dict())
     center, *others = rates_for_lr8()
-    assert center[0] == "center" and center[1] == pytest.approx((.012, .018, .03))
+    assert center[0] == "center" and center[1] == pytest.approx((.014, .021, .0406))
     assert len(others) == 6
     with pytest.raises(ValueError, match="Weight EMA is disabled"):
         with game_for(runtime, rows, conditions, ema_decay=.95):
@@ -75,13 +76,15 @@ def verify_training(runtime, rows, conditions):
                        initialization=report)
         starting_network = _hash(game.state_dict()["network"])
         assert torch.equal(game.evaluate(0), rows[0].neutral)
-        assert game.signature["pg_version"] == "0.11.1"
-        assert game.signature["pg_source_profile"] == "release-0.11.1"
+        assert game.signature["pg_version"] == "0.16.0"
+        assert game.signature["pg_source_profile"] == "release-0.16.0"
         reference = asdict(game.recipe)
-        assert game.recipe.effective_critic_formulation == "empf"
+        stock = get_recipe("unified_v17", batch_size=2, total_steps=8, num_particles=128, z_dim=4)
+        assert reference == asdict(stock)
+        assert game.recipe.ema_decay == 0.
         for step in range(1, 9):
             assert game.step()["step"] == step
-            assert game.opt_d.state_dict()["regularizer"]["record"]["calls"] == step
+            assert game.opt_d.record.calls == step
             if step == 4:
                 halfway = game.state_dict()
         final = game.state_dict()
@@ -115,6 +118,7 @@ def verify_training(runtime, rows, conditions):
 @pytest.mark.parametrize("profile", [
     "nova-pg0101-empf-raw-velocity",
     "nova-pg0110-empf-raw-velocity",
+    "nova-empf-raw-velocity",
     RAW_PROFILE,
 ])
 def test_raw_attachment_preserves_original_metadata_and_live_state(tmp_path, profile):
@@ -152,6 +156,6 @@ def test_incompatible_raw_exports_do_not_attach(tmp_path, problem):
         ema = adapter.state_dict()
     adapter.export(path, model_identity=identity, normalization=normalization,
                    manifest_hash="c" * 64, step=192, ema=ema)
-    with pytest.raises(ValueError, match="RAW EMPF adapter"):
+    with pytest.raises(ValueError, match="supported RAW adapter"):
         attach_raw_export(runtime, path)
     assert not runtime.mixer.adapters and not runtime.mixer.handles
