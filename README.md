@@ -190,12 +190,15 @@ reading. A measured screen that failed every strength stays failed.
 
 Strength search uses four matched scenes. An edit must improve on its baseline
 and pass the eight-scene ranking and sixteen-scene confirmation panels before
-the trainer writes `slider/`. The `--measure` option prints the panel scores.
+the trainer writes `slider/`. The trainer saves the RAW and chosen strength
+before qualification. Each panel saves its ordered cases and OFF images
+before rendering ON. Resume uses that evidence and completes only missing
+readings. The `--measure` option prints the panel scores.
 The export includes RAW weights, provenance sidecars, the selected strength in
 `use.json` and twelve matched samples in `samples.jpg`. Open `teachers.html`
 in the run directory to inspect the candidate images and selections.
 
 The vendored image workflow was built from
-[particle-sliders at 8d3ecdc](https://github.com/HyperGAN/particle-sliders/tree/8d3ecdc9b9e6b851d18f2ed55ac4eec44ac5456d/packages/particle-sliders-vibe).
+[particle-sliders at b71e407](https://github.com/HyperGAN/particle-sliders/tree/b71e407b709ee721b894dbe562d498f1c7bc63f3/packages/particle-sliders-vibe).
 
 The earlier character-only workflow trained Pirate Captain on 24 qualified pairs. Strength 1.6875 worked on six of eight ranking characters and five of sixteen held-out confirmation scenes. The structure check passed 21 of the 24 edits and left three uncertain. [Labeled OFF/ON samples](docs/pirate-captain-448/samples.jpg) · [Measured scores](docs/pirate-captain-448/measurement.json)
