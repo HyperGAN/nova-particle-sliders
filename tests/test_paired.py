@@ -32,6 +32,7 @@ def test_paired_updates_full_resume_and_raw(tmp_path):
     base = _hash(runtime.transformer.state_dict())
     with game_for(runtime, rows, features, seed=4, total_steps=2) as (game, adapter, critic, report):
         assert isinstance(critic, PairedFormCritic)
+        assert game.signature["pg_version"] == "0.16.2" and game.signature["formulation"] == geometry()
         assert game.sigma == .15 and game.response_scale == 1.
         assert torch.equal(game.conditions[:1], pair_condition(rows[0].target, rows[0].neutral))
         assert adapter.particles.shape == (256, 4) and adapter.branches[0].down.out_features == 16
