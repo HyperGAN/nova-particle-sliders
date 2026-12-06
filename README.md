@@ -27,7 +27,11 @@ trained velocity after RAW reload. One held-out field moved farther from
 its teacher at full positive strength after one update, from 0.00324 MSE to
 0.68706. Visual effect quality remains unmeasured.
 [Native Orange run and initial failure](docs/nova-orange-cycle28-native.json).
-Use a separate `.[native-legacy]` environment to reproduce archived 0.16.0 fits.
+The current renderer also reopens RAW from the original paired release. To
+continue a source-bound FULL saved by that release, install its [original
+checkpoint backend](https://github.com/HyperGAN/nova-particle-sliders/tree/c1a7590fbbbb4e0b973932d95773109e586c1406)
+with the native extra. Use a separate `.[native-legacy]` environment to
+reproduce archived 0.16.0 fits.
 
 The second argument to `prepare` is the verified Anima model directory with
 the shared text encoder, tokenizers, VAE and scheduler. The original checkpoint
