@@ -40,7 +40,7 @@ def native_vibe(tmp_path, monkeypatch):
     ParticleAdapter(block).export(
         raw,
         model_identity=identity,
-        normalization={"profile": vibe.VibeHost.raw_profile, "ema_decay": None},
+        normalization={"profile": vibe.VibeHost.legacy_raw_profile, "ema_decay": None},
         manifest_hash="a" * 64,
         step=448,
     )

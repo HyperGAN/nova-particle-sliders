@@ -1,6 +1,7 @@
-"""Native Orange AM host for the shared image-vibe workflow."""
-from .checkpoint import ORANGE
-from .merge import RAW_PROFILE, attach_raw_export
+"""Native Nova hosts for the shared image-vibe workflow."""
+from importlib.metadata import version
+from .checkpoint import ORANGE, REALITY
+from .merge import PAIRED_RAW_PROFILE, RAW_PROFILE, attach_raw_export
 from .runtime import NovaRuntime
 from .training import base_rates, game_for
 
@@ -9,10 +10,17 @@ class VibeHost:
     profile = dict(product="nova-orange-am-v6", size=512, steps=24, guidance=5., sampler="FlowMatchEuler-shift3")
 
     def __init__(self, model):
+        if version("particlegan") == "0.16.0":
+            self.training_formulation = None
+            self.rate_source = self.legacy_rate_source
+            self.raw_profile = self.legacy_raw_profile
         self.runtime = NovaRuntime(model, checkpointing=True)
-        if self.runtime.lock["version_id"] != ORANGE:
+        version_id = self.runtime.lock["version_id"]
+        if version_id == REALITY:
+            self.profile = dict(self.profile, product="nova-reality-am-v3")
+        elif version_id != ORANGE:
             self.runtime.close()
-            raise ValueError("the Nova Orange vibe profile requires the prepared Orange v6 model")
+            raise ValueError("Expected a prepared Nova Orange or Reality checkpoint")
 
     def render(self, prompt, seed, strength):
         rt = self.runtime
@@ -21,8 +29,11 @@ class VibeHost:
                              steps=self.profile["steps"], guidance=self.profile["guidance"])
 
     rates = base_rates()
-    rate_source = "ParticleGAN 0.16.0 Unified v17 starting rates, unqualified on Orange"
-    raw_profile = RAW_PROFILE
+    rate_source = "ParticleGAN 0.16.2 unified_v17 starting rates"
+    legacy_rate_source = "ParticleGAN 0.16.0 Unified v17 starting rates, unqualified on Orange"
+    training_formulation = "anima-2b-v2"
+    raw_profile = PAIRED_RAW_PROFILE
+    legacy_raw_profile = RAW_PROFILE
 
     def encode(self, prompt):
         return self.runtime.encode(prompt)
@@ -47,6 +58,6 @@ class VibeHost:
     def attach(self, path):
         return attach_raw_export(self.runtime, path)
 
-    def game(self, rows, conditions, initial, seed, horizon, overrides):
+    def game(self, rows, conditions, initial, seed, horizon, overrides, *, formulation=None):
         return game_for(self.runtime, rows, conditions, initial=initial, seed=seed, total_steps=horizon,
-                        overrides=overrides, ema_decay=None)
+                        overrides=overrides, ema_decay=None, formulation=formulation)

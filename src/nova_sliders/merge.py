@@ -8,9 +8,10 @@ from torch import nn
 from .checkpoint import ORANGE, REALITY, spec
 
 MODELS = {"nova-reality-am-v3": REALITY, "nova-orange-am-v6": ORANGE}
+PAIRED_RAW_PROFILE = "nova-anima-2b-v2-raw-velocity"
 RAW_PROFILE = "nova-unified-v17-raw-velocity"
 _RAW_PROFILES = {
-    RAW_PROFILE, "nova-empf-raw-velocity", "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity",
+    PAIRED_RAW_PROFILE, RAW_PROFILE, "nova-empf-raw-velocity", "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity",
 }
 
 
@@ -34,16 +35,20 @@ def _validate_source(path, model):
         meta = json.loads((f.metadata() or {}).get("anima", "{}"))
         identity = meta.get("model_identity") or {}
         _check_raw(meta, identity)
+        architecture, branch_type, file_format = ARCHITECTURE, Branch, FORMAT
+        if meta["normalization"]["profile"] == PAIRED_RAW_PROFILE:
+            from .paired import V2_ARCHITECTURE, V2_FORMAT, Cycle28Branch
+            architecture, branch_type, file_format = V2_ARCHITECTURE, Cycle28Branch, V2_FORMAT
         if (identity.get("base_sha256") != info["sha256"]
                 or identity.get("civitai_version") != info["version_id"]
                 or identity.get("transformer_layers") != info["transformer_blocks"]
                 or not identity.get("prepared_files")
-                or meta.get("format") != FORMAT or meta.get("architecture") != ARCHITECTURE
+                or meta.get("format") != file_format or meta.get("architecture") != architecture
                 or meta.get("targets") != names):
             raise ValueError("The Nova adapter targets a different model or architecture")
         with torch.device("meta"):
-            layouts = {width: Branch(width, 2048).state_dict() for width in (1024, 2048)}
-        expected = {"particles": (ARCHITECTURE["particles"], ARCHITECTURE["particle_dim"])}
+            layouts = {width: branch_type(width, 2048).state_dict() for width in (1024, 2048)}
+        expected = {"particles": (architecture["particles"], architecture["particle_dim"])}
         for i, name in enumerate(names):
             width = 1024 if name.endswith(("attn2.to_k", "attn2.to_v")) else 2048
             for key, value in layouts[width].items():
@@ -96,7 +101,11 @@ def _load_raw(runtime, path):
     with safe_open(path, framework="pt", device="cpu") as f:
         meta = json.loads(f.metadata()["anima"])
     _check_raw(meta, runtime.identity)
-    adapter = ParticleAdapter(runtime.transformer).to(runtime.device)
+    adapter_type = ParticleAdapter
+    if meta["normalization"]["profile"] == PAIRED_RAW_PROFILE:
+        from .paired import NovaCycle28Adapter
+        adapter_type = NovaCycle28Adapter
+    adapter = adapter_type(runtime.transformer).to(runtime.device)
     if adapter.load_export(path, model_identity=runtime.identity) != meta:
         raise ValueError("Nova RAW adapter metadata changed during load")
     return adapter.eval(), meta

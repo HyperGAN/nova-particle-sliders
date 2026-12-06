@@ -32,9 +32,13 @@ def validate_step_gains(gains, steps):
 
 def verify_runtime():
     info = spec()
-    if version("particlegan") != info["particle_gan"]:
+    if version("particlegan") == "0.16.2":
+        from .paired import verify_paired_runtime
+        verify_paired_runtime()
+    elif version("particlegan") == info["particle_gan"]:
+        verify_core()
+    else:
         raise RuntimeError(f"Nova requires the pinned ParticleGAN {info['particle_gan']} runtime")
-    verify_core()
     origin = json.loads(distribution("diffusers").read_text("direct_url.json") or "{}")
     if origin.get("vcs_info", {}).get("commit_id") != info["diffusers_revision"]:
         raise RuntimeError("Nova requires the exact Anima-capable Diffusers revision")

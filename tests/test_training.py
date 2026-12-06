@@ -68,9 +68,9 @@ def verify_training(runtime, rows, conditions):
     assert center[0] == "center" and center[1] == pytest.approx((.014, .021, .0406))
     assert len(others) == 6
     with pytest.raises(ValueError, match="Weight EMA is disabled"):
-        with game_for(runtime, rows, conditions, ema_decay=.95):
+        with game_for(runtime, rows, conditions, formulation=None, ema_decay=.95):
             pytest.fail("weight EMA was admitted")
-    with game_for(runtime, rows, conditions, overrides=center[2]) as (game, adapter, critic, report):
+    with game_for(runtime, rows, conditions, formulation=None, overrides=center[2]) as (game, adapter, critic, report):
         initial = dict(adapter={name: value.detach().clone() for name, value in adapter.state_dict().items()},
                        critic={name: value.detach().clone() for name, value in critic.state_dict().items()},
                        initialization=report)
@@ -91,7 +91,7 @@ def verify_training(runtime, rows, conditions):
         raw = game.export_state_dict()
         assert _hash(raw["network"]) == _hash(final["network"]) != starting_network
     assert not runtime.mixer.adapters and not runtime.mixer.handles
-    with game_for(runtime, rows, conditions, initial=initial) as (game, _, _, restored_initialization):
+    with game_for(runtime, rows, conditions, formulation=None, initial=initial) as (game, _, _, restored_initialization):
         assert restored_initialization == initial["initialization"]
         mismatched = deepcopy(halfway)
         mismatched["config"]["pg_source_profile"] = "different-source"
@@ -105,7 +105,7 @@ def verify_training(runtime, rows, conditions):
             assert game.step()["step"] == step
         assert _hash(game.state_dict()) == _hash(final)
     for _, rates, overrides in others:
-        with game_for(runtime, rows, conditions, overrides=overrides, initial=initial) as (game, _, _, _):
+        with game_for(runtime, rows, conditions, formulation=None, overrides=overrides, initial=initial) as (game, _, _, _):
             recipe = game.recipe
             changed = {field for field, value in asdict(recipe).items() if value != reference[field]}
             assert changed <= {"lr", "d_lr_mult", "prior_lr_mult"}

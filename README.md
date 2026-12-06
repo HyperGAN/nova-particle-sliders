@@ -16,6 +16,15 @@ nova-particle-sliders prepare ./models/nova-source/NovaRealityAMV30.safetensors 
 nova-particle-sliders render ./models/nova 'A rain-soaked train platform at dusk, reflected tungsten lights' nova.png
 ```
 
+Fresh Vibe fits use `anima-2b-v2` on both prepared Nova releases. Pass the
+prepared directory to `nova-particle-sliders --vibe "your effect" --model
+/path/to/prepared/nova --output ./run`. The stock unified_v17 game uses
+one 256×4 bank, rank-16 Q/K/V/O branches, and a width-128 spectral-normalized
+paired critic on native velocity fields at sigma 0.15. Each export carries
+the model identity and training formulation. Tests exercise Tiny Nova CPU
+updates, FULL resume, and RAW replay. Pretrained quality is unmeasured.
+Use a separate `.[native-legacy]` environment to reproduce archived 0.16.0 fits.
+
 The second argument to `prepare` is the verified Anima model directory with
 the shared text encoder, tokenizers, VAE and scheduler. The original checkpoint
 and prepared model can live outside the project. `inspect` checks the source

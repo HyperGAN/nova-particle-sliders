@@ -119,10 +119,19 @@ def initialize_fresh(adapter, critic, seed):
 
 @contextmanager
 def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0, total_steps=8,
-             ema_decay=None):
+             ema_decay=None, formulation="anima-2b-v2"):
     """Open one adapter/game on the borrowed native model and always remove owned hooks."""
     require_no_weight_ema(ema_decay)
-    verify_core()
+    if formulation is None:
+        verify_core()
+    elif formulation == "anima-2b-v2":
+        from particle_sliders import anima_v2
+        from particle_sliders.anima_v2_game import AnimaV2Game
+        from particle_sliders.anima_v2_attachment import PairedFieldRows
+        from .paired import NovaCycle28Adapter, PairedNovaResponse, verify_paired_runtime
+        verify_paired_runtime()
+    else:
+        raise ValueError(f"Unknown Nova formulation {formulation!r}")
     model = runtime.transformer
     if runtime.mixer.adapters:
         raise ValueError("Nova training requires exclusive use of the mixer")
@@ -130,9 +139,24 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
     devices = [runtime.device.index or 0] if runtime.device.type == "cuda" else []
     with torch.random.fork_rng(devices=devices):
         torch.manual_seed(seed)
-        adapter = ParticleAdapter(model).to(runtime.device)
-        critic = NativeFieldCritic(runtime.channels, conditions.shape[1]).to(runtime.device)
-        if initial is None:
+        if formulation is None:
+            adapter = ParticleAdapter(model).to(runtime.device)
+            critic = NativeFieldCritic(runtime.channels, conditions.shape[1]).to(runtime.device)
+            game_options = {}
+        else:
+            adapter = NovaCycle28Adapter(model).to(runtime.device)
+            critic = anima_v2.PairedFormCritic(runtime.channels).to(runtime.device)
+            if not callable(getattr(rows, "identity", None)):
+                conditions = torch.cat([anima_v2.pair_condition(row.target, row.neutral) for row in rows])
+            else:
+                rows = PairedFieldRows(rows)
+                conditions = None
+            game_options = dict(sigma=anima_v2.SIGMA, response_scale=anima_v2.RESPONSE_SCALE,
+                                pg_source_profile="release-0.16.2")
+        if initial is None and formulation is not None:
+            report = anima_v2.initialize_fresh(adapter, critic, seed=seed, cohort_id=formulation,
+                                               source_identity=runtime.identity, particles=adapter.particles)
+        elif initial is None:
             report = initialize_fresh(adapter, critic, seed)
         else:
             adapter.load_state_dict(initial["adapter"], strict=True)
@@ -140,11 +164,13 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
             report = initial["initialization"]
     try:
         runtime.mixer.add("candlelit", adapter)
-        backend = AnimaRuntimeResponseAdapter(runtime, adapter, "candlelit")
-        game = ConditionalParticleGAN(
+        backend_type = PairedNovaResponse if formulation is not None else AnimaRuntimeResponseAdapter
+        backend = backend_type(runtime, adapter, "candlelit")
+        game_type = AnimaV2Game if formulation is not None else ConditionalParticleGAN
+        game = game_type(
             backend, rows, critic, conditions=conditions, particles=adapter.particles,
             preset=DEFAULT_RECIPE, batch_size=2, seed=seed, total_steps=total_steps,
-            optimizer_dense_profile="recipe", recipe_overrides=overrides,
+            optimizer_dense_profile="recipe", recipe_overrides=overrides, **game_options,
         )
         if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:
             raise RuntimeError("Nova requires a regularizer each update and no model-weight EMA")
