@@ -22,7 +22,11 @@ prepared directory to `nova-particle-sliders --vibe "your effect" --model
 one 256×4 bank, rank-16 Q/K/V/O branches, and a width-128 spectral-normalized
 paired critic on native velocity fields at sigma 0.15. Each export carries
 the model identity and training formulation. Tests exercise Tiny Nova CPU
-updates, FULL resume, and RAW replay. Pretrained quality is unmeasured.
+updates, FULL resume, and RAW replay. A pretrained Orange fit reproduced its
+trained velocity after RAW reload. One held-out field moved farther from
+its teacher at full positive strength after one update, from 0.00324 MSE to
+0.68706. Visual effect quality remains unmeasured.
+[Native Orange run and initial failure](docs/nova-orange-cycle28-native.json).
 Use a separate `.[native-legacy]` environment to reproduce archived 0.16.0 fits.
 
 The second argument to `prepare` is the verified Anima model directory with
