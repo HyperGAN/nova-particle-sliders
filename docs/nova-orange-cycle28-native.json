@@ -1,0 +1,239 @@
+{
+  "schema": "nova-native-paired-transfer-receipt-v1",
+  "product": "Nova Orange AM v6",
+  "experiment": "Misregistered Midnight",
+  "hardware": "NVIDIA RTX A6000",
+  "source_checkpoint_bytes": 5844032624,
+  "verified_prepared_files": 14,
+  "comparison": {
+    "fit_scenes": 2,
+    "fit_rows": 2,
+    "heldout_scenes": 1,
+    "heldout_rows": 1,
+    "matched_initial_seed": 817,
+    "prompt_effect_suffix": ", two-ink risograph print, cyan and magenta ink just out of register, visible halftone dots",
+    "matched_reference": "Frozen Orange at the identical x and t, conditioned on the held-out neutral scene prompt plus the effect suffix.",
+    "evaluated_input": "Held-out neutral scene prompt only. Evaluated velocity uses one conditional model call with guidance 1. The supplied latent is position 2 on a neutral 24-step Euler flow-shift-3 trajectory advanced with CFG 5.",
+    "positive_training_target": "Direct frozen effect-prompt velocity at unit strength; no amplification of the teacher difference.",
+    "strength": {
+      "frozen_mixer": 0.0,
+      "post_fit_mixer": 1.0,
+      "raw_replay_mixer": 1.0,
+      "projection_alpha": 8,
+      "projection_rank": 16,
+      "projection_alpha_over_rank": 0.5,
+      "external_gain_normalization": 1.0,
+      "ema": false
+    },
+    "field_shape_NCTHW": [
+      1,
+      16,
+      1,
+      64,
+      64
+    ],
+    "native_MSE_denominator": 65536,
+    "error_measure": "Squared difference to the positive teacher, averaged over 65,536 velocity components in the one held-out field. These components are not independent scenes.",
+    "baseline_MSE": 0.00324264750815928,
+    "postfit_MSE": 0.6870605945587158,
+    "response_delta_RMS": 0.8652743697166443,
+    "interpretation": "At full positive RAW strength, the held-out velocity moved farther from its effect-prompt teacher after this update. Image quality and slider transition quality were not measured."
+  },
+  "initial_failure": "The >8192-coordinate separable image probe in stock ParticleGAN 0.16.2 received NCTHW and could not unpack NCHW. The run reached zero-up baseline parity but stopped before any completed optimizer update.",
+  "correction": "Nova PR 8 uses a lossless NCHW field view inside the game, retaining the singleton frame for Cosmos inference, cached native rows and public evaluation. The matched retry used the original training and held-out seeds, data, strengths and optimizer settings.",
+  "attempts": [
+    {
+      "outcome": {
+        "started": "2026-12-06T18:52:33.671723+00:00",
+        "product": "nova-orange-am-v6",
+        "formulation": {
+          "formulation": "anima-2b-v2",
+          "generator": "cycle28",
+          "rank": 16,
+          "alpha": 8,
+          "particles": 256,
+          "particle_dim": 4,
+          "router_width": 16,
+          "branch_width": 96,
+          "routing": "dense-softmax",
+          "shared_cloud": true,
+          "zero_init_up": true,
+          "critic": "paired-form-mlp",
+          "critic_width": 128,
+          "hidden_layers": 2,
+          "per_position": true,
+          "spectral_norm": true,
+          "condition": "target-neutral",
+          "coordinates": "absolute",
+          "score_bound": 0,
+          "preset": "unified_v17",
+          "sigma": 0.15,
+          "response_scale": 1.0,
+          "weights": "RAW",
+          "ema_decay": null
+        },
+        "profile": "Misregistered Midnight",
+        "scope": "one optimizer update on pretrained native ordered velocity fields",
+        "steps": 1,
+        "train_seeds": [
+          817,
+          818
+        ],
+        "holdout_seed": 819,
+        "effect": ", two-ink risograph print, cyan and magenta ink just out of register, visible halftone dots",
+        "scenes": [
+          "anime portrait of a bicycle messenger in a yellow raincoat, shop window behind her",
+          "anime portrait of a young bookbinder in a quiet workshop, side lighting",
+          "anime portrait of a street musician under an awning, blue evening light"
+        ],
+        "size": 512,
+        "preparation": "second native 24-step neutral trajectory position at CFG 5",
+        "batch": 2,
+        "model_sha256": "3d0f21b81362a9157238782a3498c71407bb378a1c23971b095526722c893ce4",
+        "source": {
+          "nova": "c1a7590fbbbb4e0b973932d95773109e586c1406",
+          "anima": "6c8378d4740e77621d1525ec1370e143bd0939bc",
+          "core": "8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03",
+          "vibe": "5caa286f56930b87bf1c0388332eef9606ddfa19"
+        },
+        "offline": true,
+        "stage": "native game and one update",
+        "heldout_before_mse": 0.00324264750815928,
+        "trainables": 27046144,
+        "trainables_critic": 20865,
+        "n_projections": 320,
+        "status": "failed",
+        "error": "ValueError('too many values to unpack (expected 4)')",
+        "ended": "2026-12-06T18:53:13.179650+00:00",
+        "wall_seconds": 39.50795445498079,
+        "max_torch_reserved_GiB": 7.59375,
+        "max_process_RSS_GiB": 6.058479309082031
+      },
+      "machine": {
+        "start_utc": "2026-12-06T18:52:31.888773+00:00",
+        "end_utc": "2026-12-06T18:53:15.403187+00:00",
+        "status": "failed",
+        "admission_mib": 26624,
+        "peak_proof_gpu_mib": 8100,
+        "returncode": 1
+      },
+      "receipt_sha256": {
+        "outcome.json": "92194b9147c6c61a313ed9f1c212edaf27111e347acc8be725eb053473ee557a",
+        "nova-orange-native.gpu.json": "0cdfd6ed52d9afdeaf81411d3f2ebb0f3c4762eb296db041c321bc396857cae9"
+      }
+    },
+    {
+      "outcome": {
+        "started": "2026-12-06T18:57:45.764568+00:00",
+        "product": "nova-orange-am-v6",
+        "formulation": {
+          "formulation": "anima-2b-v2",
+          "generator": "cycle28",
+          "rank": 16,
+          "alpha": 8,
+          "particles": 256,
+          "particle_dim": 4,
+          "router_width": 16,
+          "branch_width": 96,
+          "routing": "dense-softmax",
+          "shared_cloud": true,
+          "zero_init_up": true,
+          "critic": "paired-form-mlp",
+          "critic_width": 128,
+          "hidden_layers": 2,
+          "per_position": true,
+          "spectral_norm": true,
+          "condition": "target-neutral",
+          "coordinates": "absolute",
+          "score_bound": 0,
+          "preset": "unified_v17",
+          "sigma": 0.15,
+          "response_scale": 1.0,
+          "weights": "RAW",
+          "ema_decay": null
+        },
+        "profile": "Misregistered Midnight",
+        "scope": "one optimizer update on pretrained native ordered velocity fields",
+        "steps": 1,
+        "train_seeds": [
+          817,
+          818
+        ],
+        "holdout_seed": 819,
+        "effect": ", two-ink risograph print, cyan and magenta ink just out of register, visible halftone dots",
+        "scenes": [
+          "anime portrait of a bicycle messenger in a yellow raincoat, shop window behind her",
+          "anime portrait of a young bookbinder in a quiet workshop, side lighting",
+          "anime portrait of a street musician under an awning, blue evening light"
+        ],
+        "size": 512,
+        "preparation": "second native 24-step neutral trajectory position at CFG 5",
+        "batch": 2,
+        "model_sha256": "3d0f21b81362a9157238782a3498c71407bb378a1c23971b095526722c893ce4",
+        "source": {
+          "nova": "abc4255f3bc5136d1bd5785c7c4afc447d2d8a89",
+          "anima": "6c8378d4740e77621d1525ec1370e143bd0939bc",
+          "core": "8b5bdc5fa12877ebf9cf4a87b2dbb8f7c60c4c03",
+          "vibe": "5caa286f56930b87bf1c0388332eef9606ddfa19"
+        },
+        "offline": true,
+        "stage": "replaying RAW on held-out field",
+        "heldout_before_mse": 0.00324264750815928,
+        "trainables": 27046144,
+        "trainables_critic": 20865,
+        "n_projections": 320,
+        "metrics": {
+          "step": 1,
+          "g_loss": 4.5914411544799805,
+          "g_adv": 4.589639186859131,
+          "prior_regularization": 0.001802177052013576,
+          "d_loss": 1.0287904739379883,
+          "d_adv": 1.0287885665893555,
+          "d_pen": 1.953916807906353e-06,
+          "g_rows": [
+            1,
+            0
+          ],
+          "d_rows": [
+            1,
+            0
+          ],
+          "g_unique_rows": 2,
+          "d_unique_rows": 2,
+          "g_row_exposures": 2,
+          "d_row_exposures": 2,
+          "unified_v17_ell": 0.0,
+          "unified_v17_ell_initialized": false,
+          "unified_v17_chord_phase": 0.6180339887498949,
+          "unified_v17_thermal_scale": 1.0,
+          "unified_v17_step_scale": 1.0,
+          "unified_v17_ema_grad_sq": 1.602933821232e-07,
+          "unified_v17_num_charts": 0,
+          "unified_v17_cond_strata": 0
+        },
+        "heldout_after_mse": 0.6870605945587158,
+        "heldout_delta_rms": 0.8652743697166443,
+        "raw_sha256": "80a7c3126556f6e10ab9d2a89f42054c320922a991ec960874bff530358655ca",
+        "pg_version": "0.16.2",
+        "raw_replay_equal": true,
+        "status": "complete",
+        "ended": "2026-12-06T18:58:58.093118+00:00",
+        "wall_seconds": 72.32858503004536,
+        "max_torch_reserved_GiB": 9.080078125,
+        "max_process_RSS_GiB": 6.0558624267578125
+      },
+      "machine": {
+        "start_utc": "2026-12-06T18:57:42.920518+00:00",
+        "end_utc": "2026-12-06T18:58:59.884836+00:00",
+        "status": "passed",
+        "admission_mib": 26624,
+        "peak_proof_gpu_mib": 9624,
+        "returncode": 0
+      },
+      "receipt_sha256": {
+        "outcome.json": "7be6865331dc2d90a10a37b782c2b76d650959d9b211541c2409b56926a2e2e5",
+        "nova-orange-native-nchw.gpu.json": "d47ce75568282b29240697e3478c8cec965a51d46ec2b0f39840e9dbc488a135"
+      }
+    }
+  ]
+}
