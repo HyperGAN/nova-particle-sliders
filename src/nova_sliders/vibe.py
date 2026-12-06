@@ -6,6 +6,9 @@ from .runtime import NovaRuntime
 from .training import base_rates, game_for
 
 
+_DEFAULT = object()
+
+
 class VibeHost:
     profile = dict(product="nova-orange-am-v6", size=512, steps=24, guidance=5., sampler="FlowMatchEuler-shift3")
 
@@ -58,6 +61,8 @@ class VibeHost:
     def attach(self, path):
         return attach_raw_export(self.runtime, path)
 
-    def game(self, rows, conditions, initial, seed, horizon, overrides, *, formulation=None):
+    def game(self, rows, conditions, initial, seed, horizon, overrides, *, formulation=_DEFAULT):
+        if formulation is _DEFAULT:
+            formulation = self.training_formulation
         return game_for(self.runtime, rows, conditions, initial=initial, seed=seed, total_steps=horizon,
                         overrides=overrides, ema_decay=None, formulation=formulation)
