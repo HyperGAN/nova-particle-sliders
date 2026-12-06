@@ -126,9 +126,8 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
         verify_core()
     elif formulation == "anima-2b-v2":
         from particle_sliders import anima_v2
-        from particle_sliders.anima_v2_game import AnimaV2Game
-        from particle_sliders.anima_v2_attachment import PairedFieldRows
-        from .paired import NovaCycle28Adapter, PairedNovaResponse, verify_paired_runtime
+        from lumen_studio_scoped.training import ImageFieldRows
+        from .paired import NovaCycle28Adapter, NovaImageGame, PairedNovaResponse, image_field, verify_paired_runtime
         verify_paired_runtime()
     else:
         raise ValueError(f"Unknown Nova formulation {formulation!r}")
@@ -147,9 +146,10 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
             adapter = NovaCycle28Adapter(model).to(runtime.device)
             critic = anima_v2.PairedFormCritic(runtime.channels).to(runtime.device)
             if not callable(getattr(rows, "identity", None)):
+                rows = tuple(image_field(row) for row in rows)
                 conditions = torch.cat([anima_v2.pair_condition(row.target, row.neutral) for row in rows])
             else:
-                rows = PairedFieldRows(rows)
+                rows = ImageFieldRows(rows, paired=True)
                 conditions = None
             game_options = dict(sigma=anima_v2.SIGMA, response_scale=anima_v2.RESPONSE_SCALE,
                                 pg_source_profile="release-0.16.2")
@@ -166,7 +166,7 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
         runtime.mixer.add("candlelit", adapter)
         backend_type = PairedNovaResponse if formulation is not None else AnimaRuntimeResponseAdapter
         backend = backend_type(runtime, adapter, "candlelit")
-        game_type = AnimaV2Game if formulation is not None else ConditionalParticleGAN
+        game_type = NovaImageGame if formulation is not None else ConditionalParticleGAN
         game = game_type(
             backend, rows, critic, conditions=conditions, particles=adapter.particles,
             preset=DEFAULT_RECIPE, batch_size=2, seed=seed, total_steps=total_steps,
