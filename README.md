@@ -16,7 +16,7 @@ nova-particle-sliders prepare ./models/nova-source/NovaRealityAMV30.safetensors 
 nova-particle-sliders render ./models/nova 'A rain-soaked train platform at dusk, reflected tungsten lights' nova.png
 ```
 
-Fresh Vibe fits use `anima-2b-v2` on both prepared Nova releases. Pass the
+Fresh Vibe fits use `anima-2b-v2` on ParticleGAN 0.17.0 for both prepared Nova releases. Pass the
 prepared directory to `nova-particle-sliders --vibe "your effect" --model
 /path/to/prepared/nova --output ./run`. The stock unified_v17 game uses
 one 256×4 bank, rank-16 Q/K/V/O branches, and a width-128 spectral-normalized
@@ -58,8 +58,8 @@ Euler profile at CFG 5. Orange drew a cel-shaded astronomer. Reality drew a
 photographic portrait. Orange's workshop had a wide black border. The released
 Candlelit RAW192 adapter belongs to Reality. [Matched images](docs/nova-comparison.jpg)
 
-New training uses stock ParticleGAN 0.11.1 EMPF and a distinct deterministic
-seed namespace for fresh initialization. It keeps the host's initialization
+The historical EMPF training course used ParticleGAN 0.11.1 and a distinct deterministic
+seed namespace for fresh initialization. It kept the host's initialization
 scales, zero-output LoRA, and exact saved state. Resume a historical FULL
 checkpoint with its original source environment. The current renderer opens
 compatible historical RAW adapters with their original metadata.

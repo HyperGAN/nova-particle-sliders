@@ -8,7 +8,7 @@ from torch import nn
 from lumen_studio.response_binding import AnimaRuntimeResponseAdapter
 from particle_sliders.backends import FrozenResponseAdapter, bind_native_gradient_checkpointing
 from lumen_studio.particles import ParticleAdapter, V2_ARCHITECTURE, V2_FORMAT
-from particle_sliders.anima_v2 import Cycle28Branch, PROFILE, shared_particles
+from particle_sliders.anima_v2 import Cycle28Branch, PG_VERSION, PROFILE, shared_particles
 from particle_sliders.anima_v2_game import AnimaV2Game
 
 
@@ -33,8 +33,8 @@ class NovaCycle28Adapter(ParticleAdapter):
 
 
 def verify_paired_runtime():
-    if version("particlegan") != "0.16.2":
-        raise ValueError(f"{PROFILE} requires ParticleGAN 0.16.2")
+    if version("particlegan") != PG_VERSION:
+        raise ValueError(f"{PROFILE} requires ParticleGAN {PG_VERSION}")
 
 def image_field(row):
     if row.target.shape != row.neutral.shape or row.target.ndim != 5 or row.target.shape[2] != 1:
