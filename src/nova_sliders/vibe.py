@@ -32,7 +32,7 @@ class VibeHost:
                              steps=self.profile["steps"], guidance=self.profile["guidance"])
 
     rates = base_rates()
-    rate_source = "ParticleGAN 0.16.2 unified_v17 starting rates"
+    rate_source = "ParticleGAN 0.17.0 unified_v17 starting rates"
     legacy_rate_source = "ParticleGAN 0.16.0 Unified v17 starting rates, unqualified on Orange"
     training_formulation = "anima-2b-v2"
     raw_profile = PAIRED_RAW_PROFILE

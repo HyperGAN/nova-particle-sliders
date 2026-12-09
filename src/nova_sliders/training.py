@@ -16,15 +16,18 @@ from particle_sliders.backends import PreparedResponse, ResponseRow
 from particle_sliders.engine import ConditionalParticleGAN, _hash
 from particle_sliders.restoration import native_cleanup
 from particle_sliders.weight_policy import require_no_weight_ema
-from particlegan import DEFAULT_RECIPE, get_recipe
+from particlegan import get_recipe
 from particlegan import init as pg_init
 
 from .checkpoint import digest
 from .merge import RAW_PROFILE, attach_raw_export
 
 
+PRESET = "unified_v17"
+
+
 def base_rates():
-    recipe = get_recipe(DEFAULT_RECIPE)
+    recipe = get_recipe(PRESET)
     return recipe.lr, recipe.lr * recipe.d_lr_mult, recipe.lr * recipe.prior_lr_mult
 
 
@@ -152,7 +155,7 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
                 rows = ImageFieldRows(rows, paired=True)
                 conditions = None
             game_options = dict(sigma=anima_v2.SIGMA, response_scale=anima_v2.RESPONSE_SCALE,
-                                pg_source_profile="release-0.16.2")
+                                pg_source_profile=anima_v2.PG_SOURCE_PROFILE)
         if initial is None and formulation is not None:
             report = anima_v2.initialize_fresh(adapter, critic, seed=seed, cohort_id=formulation,
                                                source_identity=runtime.identity, particles=adapter.particles)
@@ -169,7 +172,7 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
         game_type = NovaImageGame if formulation is not None else ConditionalParticleGAN
         game = game_type(
             backend, rows, critic, conditions=conditions, particles=adapter.particles,
-            preset=DEFAULT_RECIPE, batch_size=2, seed=seed, total_steps=total_steps,
+            preset=PRESET, batch_size=2, seed=seed, total_steps=total_steps,
             optimizer_dense_profile="recipe", recipe_overrides=overrides, **game_options,
         )
         if game.recipe.reg_every != 1 or game.recipe.ema_decay != 0.:
