@@ -24,6 +24,9 @@ from .merge import RAW_PROFILE, attach_raw_export
 
 
 PRESET = "unified_v17"
+# Literal stamps so the native-legacy (core 0.16.0) environment, which has no joint2 module, still imports.
+JOINT2_PROFILE = "particle-joint2-r16-v1"  # fresh fits: the joint2 leaderboard winner
+CYCLE28_PROFILE = "anima-2b-v2"  # archived paired fits
 
 
 def base_rates():
@@ -122,16 +125,26 @@ def initialize_fresh(adapter, critic, seed):
 
 @contextmanager
 def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0, total_steps=8,
-             ema_decay=None, formulation="anima-2b-v2"):
-    """Open one adapter/game on the borrowed native model and always remove owned hooks."""
+             ema_decay=None, formulation=JOINT2_PROFILE):
+    """Open one adapter/game on the borrowed native model and always remove owned hooks.
+
+    Fresh fits train the joint2 winner; ``"anima-2b-v2"`` reopens archived cycle28 fits.
+    """
     require_no_weight_ema(ema_decay)
     if formulation is None:
         verify_core()
-    elif formulation == "anima-2b-v2":
-        from particle_sliders import anima_v2
+    elif formulation in (JOINT2_PROFILE, CYCLE28_PROFILE):
+        from particle_sliders import anima_v2, joint2
         from lumen_studio_scoped.training import ImageFieldRows
-        from .paired import NovaCycle28Adapter, NovaImageGame, PairedNovaResponse, image_field, verify_paired_runtime
-        verify_paired_runtime()
+        from .paired import (NovaCycle28Adapter, NovaImageGame, NovaJoint2Adapter, NovaJoint2ImageGame,
+                             PairedNovaResponse, image_field, verify_paired_runtime)
+        verify_paired_runtime(formulation)
+        if formulation == JOINT2_PROFILE:
+            profile, adapter_type, paired_game = joint2, NovaJoint2Adapter, NovaJoint2ImageGame
+            critic_type = joint2.JointComparatorCritic
+        else:
+            profile, adapter_type, paired_game = anima_v2, NovaCycle28Adapter, NovaImageGame
+            critic_type = anima_v2.PairedFormCritic
     else:
         raise ValueError(f"Unknown Nova formulation {formulation!r}")
     model = runtime.transformer
@@ -146,19 +159,19 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
             critic = NativeFieldCritic(runtime.channels, conditions.shape[1]).to(runtime.device)
             game_options = {}
         else:
-            adapter = NovaCycle28Adapter(model).to(runtime.device)
-            critic = anima_v2.PairedFormCritic(runtime.channels).to(runtime.device)
+            adapter = adapter_type(model).to(runtime.device)
+            critic = critic_type(runtime.channels).to(runtime.device)
             if not callable(getattr(rows, "identity", None)):
                 rows = tuple(image_field(row) for row in rows)
-                conditions = torch.cat([anima_v2.pair_condition(row.target, row.neutral) for row in rows])
+                conditions = torch.cat([profile.pair_condition(row.target, row.neutral) for row in rows])
             else:
                 rows = ImageFieldRows(rows, paired=True)
                 conditions = None
-            game_options = dict(sigma=anima_v2.SIGMA, response_scale=anima_v2.RESPONSE_SCALE,
-                                pg_source_profile=anima_v2.PG_SOURCE_PROFILE)
+            game_options = dict(sigma=profile.SIGMA, response_scale=profile.RESPONSE_SCALE,
+                                pg_source_profile=profile.PG_SOURCE_PROFILE)
         if initial is None and formulation is not None:
-            report = anima_v2.initialize_fresh(adapter, critic, seed=seed, cohort_id=formulation,
-                                               source_identity=runtime.identity, particles=adapter.particles)
+            report = profile.initialize_fresh(adapter, critic, seed=seed, cohort_id=formulation,
+                                              source_identity=runtime.identity, particles=adapter.particles)
         elif initial is None:
             report = initialize_fresh(adapter, critic, seed)
         else:
@@ -169,7 +182,7 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
         runtime.mixer.add("candlelit", adapter)
         backend_type = PairedNovaResponse if formulation is not None else AnimaRuntimeResponseAdapter
         backend = backend_type(runtime, adapter, "candlelit")
-        game_type = NovaImageGame if formulation is not None else ConditionalParticleGAN
+        game_type = paired_game if formulation is not None else ConditionalParticleGAN
         game = game_type(
             backend, rows, critic, conditions=conditions, particles=adapter.particles,
             preset=PRESET, batch_size=2, seed=seed, total_steps=total_steps,

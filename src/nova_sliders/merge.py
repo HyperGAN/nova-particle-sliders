@@ -8,10 +8,11 @@ from torch import nn
 from .checkpoint import ORANGE, REALITY, spec
 
 MODELS = {"nova-reality-am-v3": REALITY, "nova-orange-am-v6": ORANGE}
-PAIRED_RAW_PROFILE = "nova-anima-2b-v2-raw-velocity"
+JOINT2_RAW_PROFILE = "nova-joint2-r16-v1-raw-velocity"  # fresh paired fits
+PAIRED_RAW_PROFILE = "nova-anima-2b-v2-raw-velocity"  # archived cycle28 fits
 RAW_PROFILE = "nova-unified-v17-raw-velocity"
 _RAW_PROFILES = {
-    PAIRED_RAW_PROFILE, RAW_PROFILE, "nova-empf-raw-velocity", "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity",
+    JOINT2_RAW_PROFILE, PAIRED_RAW_PROFILE, RAW_PROFILE, "nova-empf-raw-velocity", "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity",
 }
 
 
@@ -36,7 +37,16 @@ def _validate_source(path, model):
         identity = meta.get("model_identity") or {}
         _check_raw(meta, identity)
         architecture, branch_type, file_format = ARCHITECTURE, Branch, FORMAT
-        if meta["normalization"]["profile"] == PAIRED_RAW_PROFILE:
+        shared = {}
+        if meta["normalization"]["profile"] == JOINT2_RAW_PROFILE:
+            from particle_sliders.joint2 import SharedNetBranch, shared_net
+            from .paired import JOINT2_ARCHITECTURE, JOINT2_FORMAT
+            with torch.device("meta"):
+                net = shared_net()
+            shared = {f"net.{key}": tuple(value.shape) for key, value in net.state_dict().items()}
+            architecture, file_format = JOINT2_ARCHITECTURE, JOINT2_FORMAT
+            branch_type = lambda inputs, outputs: SharedNetBranch(inputs, outputs, net)  # noqa: E731
+        elif meta["normalization"]["profile"] == PAIRED_RAW_PROFILE:
             from .paired import V2_ARCHITECTURE, V2_FORMAT, Cycle28Branch
             architecture, branch_type, file_format = V2_ARCHITECTURE, Cycle28Branch, V2_FORMAT
         if (identity.get("base_sha256") != info["sha256"]
@@ -48,7 +58,7 @@ def _validate_source(path, model):
             raise ValueError("The Nova adapter targets a different model or architecture")
         with torch.device("meta"):
             layouts = {width: branch_type(width, 2048).state_dict() for width in (1024, 2048)}
-        expected = {"particles": (architecture["particles"], architecture["particle_dim"])}
+        expected = {"particles": (architecture["particles"], architecture["particle_dim"]), **shared}
         for i, name in enumerate(names):
             width = 1024 if name.endswith(("attn2.to_k", "attn2.to_v")) else 2048
             for key, value in layouts[width].items():
@@ -102,7 +112,10 @@ def _load_raw(runtime, path):
         meta = json.loads(f.metadata()["anima"])
     _check_raw(meta, runtime.identity)
     adapter_type = ParticleAdapter
-    if meta["normalization"]["profile"] == PAIRED_RAW_PROFILE:
+    if meta["normalization"]["profile"] == JOINT2_RAW_PROFILE:
+        from .paired import NovaJoint2Adapter
+        adapter_type = NovaJoint2Adapter
+    elif meta["normalization"]["profile"] == PAIRED_RAW_PROFILE:
         from .paired import NovaCycle28Adapter
         adapter_type = NovaCycle28Adapter
     adapter = adapter_type(runtime.transformer).to(runtime.device)
