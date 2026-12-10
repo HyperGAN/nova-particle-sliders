@@ -134,17 +134,15 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
     if formulation is None:
         verify_core()
     elif formulation in (JOINT2_PROFILE, CYCLE28_PROFILE):
-        from particle_sliders import anima_v2, joint2
+        from particle_sliders.paired_profiles import paired_conditions, paired_profile
         from lumen_studio_scoped.training import ImageFieldRows
         from .paired import (NovaCycle28Adapter, NovaImageGame, NovaJoint2Adapter, NovaJoint2ImageGame,
                              PairedNovaResponse, image_field, verify_paired_runtime)
         verify_paired_runtime(formulation)
-        if formulation == JOINT2_PROFILE:
-            profile, adapter_type, paired_game = joint2, NovaJoint2Adapter, NovaJoint2ImageGame
-            critic_type = joint2.JointComparatorCritic
-        else:
-            profile, adapter_type, paired_game = anima_v2, NovaCycle28Adapter, NovaImageGame
-            critic_type = anima_v2.PairedFormCritic
+        paired = paired_profile(formulation)
+        profile = paired.module
+        adapter_type, paired_game = ((NovaJoint2Adapter, NovaJoint2ImageGame) if paired.shared_net
+                                     else (NovaCycle28Adapter, NovaImageGame))
     else:
         raise ValueError(f"Unknown Nova formulation {formulation!r}")
     model = runtime.transformer
@@ -160,10 +158,10 @@ def game_for(runtime, rows, conditions, *, overrides=None, initial=None, seed=0,
             game_options = {}
         else:
             adapter = adapter_type(model).to(runtime.device)
-            critic = critic_type(runtime.channels).to(runtime.device)
+            critic = paired.critic(runtime.channels).to(runtime.device)
             if not callable(getattr(rows, "identity", None)):
                 rows = tuple(image_field(row) for row in rows)
-                conditions = torch.cat([profile.pair_condition(row.target, row.neutral) for row in rows])
+                conditions = paired_conditions(rows)
             else:
                 rows = ImageFieldRows(rows, paired=True)
                 conditions = None
