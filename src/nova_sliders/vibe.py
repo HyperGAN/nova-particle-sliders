@@ -1,9 +1,9 @@
 """Native Nova hosts for the shared image-vibe workflow."""
 from importlib.metadata import version
 from .checkpoint import ORANGE, REALITY
-from .merge import PAIRED_RAW_PROFILE, RAW_PROFILE, attach_raw_export
+from .merge import JOINT2_RAW_PROFILE, RAW_PROFILE, attach_raw_export
 from .runtime import NovaRuntime
-from .training import base_rates, game_for
+from .training import JOINT2_PROFILE, base_rates, game_for
 
 
 _DEFAULT = object()
@@ -34,8 +34,8 @@ class VibeHost:
     rates = base_rates()
     rate_source = "ParticleGAN 0.17.0 unified_v17 starting rates"
     legacy_rate_source = "ParticleGAN 0.16.0 Unified v17 starting rates, unqualified on Orange"
-    training_formulation = "anima-2b-v2"
-    raw_profile = PAIRED_RAW_PROFILE
+    training_formulation = JOINT2_PROFILE
+    raw_profile = JOINT2_RAW_PROFILE
     legacy_raw_profile = RAW_PROFILE
 
     def encode(self, prompt):

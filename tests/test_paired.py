@@ -5,10 +5,12 @@ import pytest
 import torch
 
 from lumen_studio.particles import V2_FORMAT
-from particle_sliders.anima_v2 import PairedFormCritic, PROFILE, geometry, pair_condition
+from particle_sliders import anima_v2, joint2
+from particle_sliders.joint2 import PROFILE, pair_condition
 from particle_sliders.engine import _hash
 
-from nova_sliders.merge import PAIRED_RAW_PROFILE, attach_raw_export
+from nova_sliders.merge import JOINT2_RAW_PROFILE, PAIRED_RAW_PROFILE, attach_raw_export
+from nova_sliders.paired import JOINT2_FORMAT
 from nova_sliders.training import game_for
 from nova_sliders.vibe import VibeHost
 from nova_sliders.checkpoint import ORANGE, REALITY
@@ -24,8 +26,18 @@ def test_prepared_backbones_select_paired_vibe(version_id, product):
         assert host.profile["product"] == product and host.training_formulation == PROFILE
 
 
+# Fresh fits train joint2; archived anima-2b-v2 (cycle28) fits still train, resume and replay.
+PROFILES = {
+    joint2.PROFILE: (joint2, joint2.JointComparatorCritic, JOINT2_RAW_PROFILE, JOINT2_FORMAT),
+    anima_v2.PROFILE: (anima_v2, anima_v2.PairedFormCritic, PAIRED_RAW_PROFILE, V2_FORMAT),
+}
+
+
+@pytest.mark.parametrize("formulation", list(PROFILES))
 @pytest.mark.parametrize("lazy", [False, True])
-def test_paired_updates_full_resume_and_raw(tmp_path, lazy):
+def test_paired_updates_full_resume_and_raw(tmp_path, lazy, formulation):
+    profile, critic_type, raw_profile, raw_format = PROFILES[formulation]
+    geometry = profile.geometry
     with torch.random.fork_rng(devices=[]):
         torch.manual_seed(20)
         runtime = TinyNova()
@@ -44,8 +56,9 @@ def test_paired_updates_full_resume_and_raw(tmp_path, lazy):
 
     source = PinnedRows() if lazy else rows
     base = _hash(runtime.transformer.state_dict())
-    with game_for(runtime, source, features, seed=4, total_steps=2) as (game, adapter, critic, report):
-        assert isinstance(critic, PairedFormCritic)
+    with game_for(runtime, source, features, seed=4, total_steps=2,
+                  formulation=formulation) as (game, adapter, critic, report):
+        assert isinstance(critic, critic_type)
         assert game.signature["pg_version"] == "0.17.0" and game.signature["formulation"] == geometry()
         assert game.sigma == .15 and game.response_scale == 1.
         # Large-field PG image probes require NCHW even though native Cosmos uses NCTHW.
@@ -55,7 +68,9 @@ def test_paired_updates_full_resume_and_raw(tmp_path, lazy):
         condition = game.rows.conditions(torch.tensor([0])) if lazy else game.conditions[:1]
         assert torch.equal(condition, pair_condition(rows[0].target, rows[0].neutral))
         assert adapter.particles.shape == (256, 4) and adapter.branches[0].down.out_features == 16
-        assert report["formulation"] == PROFILE and report["seed"] == 4
+        assert report["formulation"] == formulation and report["seed"] == 4
+        if formulation == PROFILE:
+            assert len({id(branch.net) for branch in adapter.branches}) == 1 and adapter.net is adapter.branches[0].net
         assert torch.equal(game.evaluate(0), rows[0].neutral)
         game.step()
         checkpoint = deepcopy(game.state_dict())
@@ -67,14 +82,15 @@ def test_paired_updates_full_resume_and_raw(tmp_path, lazy):
         assert not torch.equal(trained, rows[0].neutral)
         raw = tmp_path / "trained.safetensors"
         adapter.export(raw, model_identity=runtime.identity,
-                       normalization=dict(profile=PAIRED_RAW_PROFILE, geometry=geometry(), ema_decay=None),
+                       normalization=dict(profile=raw_profile, geometry=geometry(), ema_decay=None),
                        manifest_hash="1"*64, step=2)
-    with game_for(runtime, source, features, initial=initial, seed=4, total_steps=2) as (game, *_):
+    with game_for(runtime, source, features, initial=initial, seed=4, total_steps=2,
+                  formulation=formulation) as (game, *_):
         game.load_state_dict(checkpoint)
         game.step()
         assert _hash(game.state_dict()) == final
     receipt = attach_raw_export(runtime, raw)
-    assert receipt["format"] == V2_FORMAT and receipt["weights"] == "live"
+    assert receipt["format"] == raw_format and receipt["weights"] == "live"
     row = rows[0].row
     with runtime.mixer.scales({"candlelit": 1.}):
         assert torch.equal(trained, runtime.predict(row.latent, row.timestep, row.neutral))

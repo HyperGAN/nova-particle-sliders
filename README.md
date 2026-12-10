@@ -16,13 +16,17 @@ nova-particle-sliders prepare ./models/nova-source/NovaRealityAMV30.safetensors 
 nova-particle-sliders render ./models/nova 'A rain-soaked train platform at dusk, reflected tungsten lights' nova.png
 ```
 
-Fresh Vibe fits use `anima-2b-v2` on ParticleGAN 0.17.0 for both prepared Nova releases. Pass the
+Fresh Vibe fits use `particle-joint2-r16-v1`, the current leaderboard winner, on core 0.17.0
+and ParticleGAN 0.17.0 for both prepared Nova releases. Pass the
 prepared directory to `nova-particle-sliders --vibe "your effect" --model
-/path/to/prepared/nova --output ./run`. The stock unified_v17 game uses
-one 256×4 bank, rank-16 Q/K/V/O branches, and a width-128 spectral-normalized
-paired critic on native velocity fields at sigma 0.15. Each export carries
-the model identity and training formulation. Tests exercise Tiny Nova CPU
-updates, FULL resume, and RAW replay. A pretrained Orange fit reproduced its
+/path/to/prepared/nova --output ./run`. The stock unified_v17 `Joint2Game` uses
+one 256×4 bank and one shared width-384 mixing net for the rank-16 Q/K/V/O
+branches, and the joint2 critic `0.5 * (J(c, t, n) - J(t, c, n))` on native
+velocity fields at sigma 0.15. Each export carries the model identity and
+training formulation. Archived `anima-2b-v2` (cycle28) RAWs still load.
+Tests exercise Tiny Nova CPU updates, FULL resume, and RAW replay for both
+profiles. The pretrained Orange run below predates the joint2 port and used
+the cycle28 profile. A pretrained Orange fit reproduced its
 trained velocity after RAW reload. One held-out field moved farther from
 its teacher at full positive strength after one update, from 0.00324 MSE to
 0.68706. Visual effect quality remains unmeasured.
