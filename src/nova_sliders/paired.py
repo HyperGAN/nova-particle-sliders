@@ -14,10 +14,11 @@ from lumen_studio.response_binding import AnimaRuntimeResponseAdapter
 from particle_sliders.backends import FrozenResponseAdapter, bind_native_gradient_checkpointing
 from lumen_studio.particles import ParticleAdapter, V2_ARCHITECTURE, V2_FORMAT
 from particle_sliders import anima_v2, joint2
-from particle_sliders.anima_v2 import Cycle28Branch, PROFILE as CYCLE28_PROFILE
+from particle_sliders.anima_v2 import Cycle28Branch
 from particle_sliders.anima_v2_game import AnimaV2Game
-from particle_sliders.joint2 import PG_VERSION, PROFILE, SharedNetBranch
+from particle_sliders.joint2 import PROFILE, SharedNetBranch
 from particle_sliders.joint2_game import Joint2Game
+from particle_sliders.paired_profiles import paired_profile
 
 # Nova's own RAW format for the joint2 generator. The layout extends the Anima V2
 # export geometry with the shared mixing net that replaces the per-branch width-96 MLPs.
@@ -70,7 +71,7 @@ class NovaCycle28Adapter(ParticleAdapter):
 
 
 def verify_paired_runtime(formulation=PROFILE):
-    expected = {PROFILE: PG_VERSION, CYCLE28_PROFILE: anima_v2.PG_VERSION}[formulation]
+    expected = paired_profile(formulation).module.PG_VERSION
     if version("particlegan") != expected:
         raise ValueError(f"{formulation} requires ParticleGAN {expected}")
 
