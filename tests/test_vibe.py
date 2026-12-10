@@ -69,7 +69,7 @@ def native_vibe(tmp_path, monkeypatch):
     runtime.render = render
     monkeypatch.setattr(vibe, "NovaRuntime", lambda model, checkpointing: runtime)
 
-    monkeypatch.setattr(image_run, "author_grid", lambda *args: grid)
+    monkeypatch.setattr(image_run, "author_grid", lambda *args, **options: grid)
     monkeypatch.setattr(image_workflow, "collect", lambda run: {"kept": {}})
     monkeypatch.setattr(image_workflow, "train", lambda run, shards, reader: image_run.pin(raw))
     monkeypatch.delenv("NANOGPT_API_KEY", raising=False)
