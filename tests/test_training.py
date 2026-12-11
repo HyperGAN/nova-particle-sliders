@@ -76,8 +76,8 @@ def verify_training(runtime, rows, conditions):
                        initialization=report)
         starting_network = _hash(game.state_dict()["network"])
         assert torch.equal(game.evaluate(0), rows[0].neutral)
-        assert game.signature["pg_version"] == "0.16.0"
-        assert game.signature["pg_source_profile"] == "release-0.16.0"
+        assert game.signature["pg_version"] == "0.17.0"
+        assert game.signature["pg_source_profile"] == "release-0.17.0"
         reference = asdict(game.recipe)
         stock = get_recipe("unified_v17", batch_size=2, total_steps=8, num_particles=128, z_dim=4)
         assert reference == asdict(stock)
