@@ -49,7 +49,7 @@ def teacher_rows(runtime, directory):
     return read_rows(index, runtime, spatial_shape=(4, 4))
 
 
-def test_live_unified_v17_updates_and_resumes_exactly(tmp_path):
+def test_live_unified_v20_updates_and_resumes_exactly(tmp_path):
     threads = torch.get_num_threads()
     torch.set_num_threads(2)
     try:
@@ -76,10 +76,10 @@ def verify_training(runtime, rows, conditions):
                        initialization=report)
         starting_network = _hash(game.state_dict()["network"])
         assert torch.equal(game.evaluate(0), rows[0].neutral)
-        assert game.signature["pg_version"] == "0.17.0"
-        assert game.signature["pg_source_profile"] == "release-0.17.0"
+        assert game.signature["pg_version"] == "0.18.0"
+        assert game.signature["pg_source_profile"] == "release-0.18.0"
         reference = asdict(game.recipe)
-        stock = get_recipe("unified_v17", batch_size=2, total_steps=8, num_particles=128, z_dim=4)
+        stock = get_recipe("unified_v20", batch_size=2, total_steps=8, num_particles=128, z_dim=4)
         assert reference == asdict(stock)
         assert game.recipe.ema_decay == 0.
         for step in range(1, 9):
@@ -119,6 +119,7 @@ def verify_training(runtime, rows, conditions):
     "nova-pg0101-empf-raw-velocity",
     "nova-pg0110-empf-raw-velocity",
     "nova-empf-raw-velocity",
+    "nova-unified-v17-raw-velocity",
     RAW_PROFILE,
 ])
 def test_raw_attachment_preserves_original_metadata_and_live_state(tmp_path, profile):

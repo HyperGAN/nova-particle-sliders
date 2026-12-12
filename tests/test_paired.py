@@ -59,7 +59,7 @@ def test_paired_updates_full_resume_and_raw(tmp_path, lazy, formulation):
     with game_for(runtime, source, features, seed=4, total_steps=2,
                   formulation=formulation) as (game, adapter, critic, report):
         assert isinstance(critic, critic_type)
-        assert game.signature["pg_version"] == "0.17.0" and game.signature["formulation"] == geometry()
+        assert game.signature["pg_version"] == "0.18.0" and game.signature["formulation"] == geometry()
         assert game.sigma == .15 and game.response_scale == 1.
         # Large-field PG image probes require NCHW even though native Cosmos uses NCTHW.
         assert game.response_shape == (1, 2, 4, 4)
