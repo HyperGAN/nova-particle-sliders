@@ -1,4 +1,4 @@
-"""Bind the stock ParticleGAN Unified v17 game to native Nova response pairs."""
+"""Bind the stock ParticleGAN Unified v20 game to native Nova response pairs."""
 from contextlib import contextmanager
 from dataclasses import replace
 from hashlib import sha256
@@ -13,17 +13,19 @@ from lumen_studio.engine_training import NativeFieldCritic
 from lumen_studio.particles import ParticleAdapter
 from lumen_studio.response_binding import AnimaRuntimeResponseAdapter
 from particle_sliders.backends import PreparedResponse, ResponseRow
-from particle_sliders.engine import ConditionalParticleGAN, _hash
+from particle_sliders.engine import ConditionalParticleGAN, PG_VERSION, _hash
 from particle_sliders.restoration import native_cleanup
 from particle_sliders.weight_policy import require_no_weight_ema
 from particlegan import get_recipe
 from particlegan import init as pg_init
 
 from .checkpoint import digest
-from .merge import RAW_PROFILE, attach_raw_export
+from .merge import RAW_PROFILE, V17_RAW_PROFILE, attach_raw_export
 
 
-PRESET = "unified_v17"
+PRESET = "unified_v20"
+if PG_VERSION == "0.16.0":  # The separate native-legacy installation.
+    PRESET, RAW_PROFILE = "unified_v17", V17_RAW_PROFILE
 # Literal stamps so the native-legacy (core 0.16.0) environment, which has no joint2 module, still imports.
 JOINT2_PROFILE = "particle-joint2-r16-v1"  # fresh fits: the joint2 leaderboard winner
 CYCLE28_PROFILE = "anima-2b-v2"  # archived paired fits

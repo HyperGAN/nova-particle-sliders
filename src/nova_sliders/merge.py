@@ -10,9 +10,10 @@ from .checkpoint import ORANGE, REALITY, spec
 MODELS = {"nova-reality-am-v3": REALITY, "nova-orange-am-v6": ORANGE}
 JOINT2_RAW_PROFILE = "nova-joint2-r16-v1-raw-velocity"  # fresh paired fits
 PAIRED_RAW_PROFILE = "nova-anima-2b-v2-raw-velocity"  # archived cycle28 fits
-RAW_PROFILE = "nova-unified-v17-raw-velocity"
+V17_RAW_PROFILE = "nova-unified-v17-raw-velocity"
+RAW_PROFILE = "nova-unified-v20-raw-velocity"
 _RAW_PROFILES = {
-    JOINT2_RAW_PROFILE, PAIRED_RAW_PROFILE, RAW_PROFILE, "nova-empf-raw-velocity", "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity",
+    JOINT2_RAW_PROFILE, PAIRED_RAW_PROFILE, RAW_PROFILE, V17_RAW_PROFILE, "nova-empf-raw-velocity", "nova-pg0101-empf-raw-velocity", "nova-pg0110-empf-raw-velocity",
 }
 
 

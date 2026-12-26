@@ -16,10 +16,16 @@ nova-particle-sliders prepare ./models/nova-source/NovaRealityAMV30.safetensors 
 nova-particle-sliders render ./models/nova 'A rain-soaked train platform at dusk, reflected tungsten lights' nova.png
 ```
 
-Fresh Vibe fits use `particle-joint2-r16-v1`, the current leaderboard winner, on core 0.17.0
-and ParticleGAN 0.17.0 for both prepared Nova releases. Pass the
+Fresh Nova Reality and Nova Orange fits use Vibe's paired-up-v2 export
+before final screening and strength selection. The inference adapter's
+`.export-v2.json` receipt records whether calibration changed the weights.
+Keep the adapter and receipt together for replay or distillation. Existing
+unmarked fits retain their recorded delivery behavior.
+
+Fresh Vibe fits use `particle-joint2-r16-v1`, the current leaderboard winner, on core 0.18.1
+and ParticleGAN 0.18.1 for both prepared Nova releases. Pass the
 prepared directory to `nova-particle-sliders --vibe "your effect" --model
-/path/to/prepared/nova --output ./run`. The stock unified_v17 `Joint2Game` uses
+/path/to/prepared/nova --output ./run`. The stock unified_v20 `Joint2Game` uses
 one 256×4 bank and one shared width-384 mixing net for the rank-16 Q/K/V/O
 branches, and the joint2 critic `0.5 * (J(c, t, n) - J(t, c, n))` on native
 velocity fields at sigma 0.15. Each export carries the model identity and

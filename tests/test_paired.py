@@ -59,7 +59,7 @@ def test_paired_updates_full_resume_and_raw(tmp_path, lazy, formulation):
     with game_for(runtime, source, features, seed=4, total_steps=2,
                   formulation=formulation) as (game, adapter, critic, report):
         assert isinstance(critic, critic_type)
-        assert game.signature["pg_version"] == "0.17.0" and game.signature["formulation"] == geometry()
+        assert game.signature["pg_version"] == "0.18.1" and game.signature["formulation"] == geometry()
         assert game.sigma == .15 and game.response_scale == 1.
         # Large-field PG image probes require NCHW even though native Cosmos uses NCTHW.
         assert game.response_shape == (1, 2, 4, 4)
@@ -96,6 +96,96 @@ def test_paired_updates_full_resume_and_raw(tmp_path, lazy, formulation):
         assert torch.equal(trained, runtime.predict(row.latent, row.timestep, row.neutral))
     runtime.mixer.close()
     assert _hash(runtime.transformer.state_dict()) == base
+
+
+def test_joint2_vibe_delivery_replays_calibrated_response_without_changing_full(tmp_path):
+    from particle_sliders.export_v2 import EXPORT_V2, export_weights
+    from particle_sliders_vibe import image_training, weight_export
+
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(20)
+        runtime = TinyNova()
+        rows, features = teacher_rows(runtime, tmp_path)
+    raw = tmp_path / "nova.safetensors"
+    with game_for(runtime, rows, features, seed=4, total_steps=2, formulation=PROFILE) as (game, adapter, *_):
+        game.step()
+        full = _hash(game.state_dict())
+        with export_weights(game, adapter=adapter) as proof:
+            expected = game.evaluate(0)
+            saved = image_training.export_raw(adapter, raw, model_identity=runtime.identity,
+                normalization=dict(profile=JOINT2_RAW_PROFILE, geometry=joint2.geometry(),
+                                   formulation=PROFILE, ema_decay=None), manifest_hash="1"*64, step=1)
+        assert _hash(game.state_dict()) == full
+    receipt = weight_export.bind(raw, proof)
+    assert weight_export.verify(raw, receipt, policy=EXPORT_V2)["sha256"] == saved["sha256"]
+    attach_raw_export(runtime, raw)
+    row = rows[0].row
+    try:
+        for strength, field in ((0., rows[0].neutral), (1., expected)):
+            with runtime.mixer.scales({"candlelit": strength}):
+                assert torch.equal(runtime.predict(row.latent, row.timestep, row.neutral), field)
+    finally:
+        runtime.mixer.close()
+
+
+def test_fresh_vibe_fit_recovers_the_screened_joint2_export_from_full(tmp_path, monkeypatch):
+    from pathlib import Path
+    from types import SimpleNamespace
+    from particle_sliders.export_v2 import EXPORT_V2, verify_receipt
+    from particle_sliders_vibe import image_run, image_training, read_json, weight_export
+
+    with torch.random.fork_rng(devices=[]):
+        torch.manual_seed(20)
+        runtime = TinyNova()
+        fields, _ = teacher_rows(runtime, tmp_path)
+    runtime.lock = {"version_id": ORANGE}
+    with patch("nova_sliders.vibe.NovaRuntime", return_value=runtime):
+        run = SimpleNamespace(host=VibeHost("fixture"), root=tmp_path)
+    shards = []
+    for i, field in enumerate(fields):
+        row = field.row
+        record = dict(sample=row.latent, time=row.timestep, target=field.target, neutral=field.neutral)
+        path = tmp_path / f"pair-{i}.pt"
+        torch.save(dict(rows=[record], plain=row.neutral, treated=row.positive), path)
+        shards.append(dict(shard=image_run.pin(path), count=1, response_shape=list(field.target.shape)))
+
+    # Measure the attached adapter at each real screen boundary without a decoder or image judge.
+    probe, screens = fields[0].row, {}
+    def screen(run, reader, step, fingerprint):
+        with torch.no_grad(), runtime.mixer.scales({"candlelit": 1.}):
+            screens[step] = runtime.predict(probe.latent, probe.timestep, probe.neutral).clone()
+
+    monkeypatch.setattr(image_training, "UPDATES", 4)
+    monkeypatch.setattr(image_training, "HORIZON", 8)
+    monkeypatch.setattr(image_training, "check_checkpoint", screen)
+    raw = image_training.train(run, shards, None)
+    assert set(screens) == {1, 2, 3, 4}
+    path = Path(raw["path"])
+    fit = tmp_path / "fit"
+    assert read_json(fit / "manifest.json")["export_policy"] == EXPORT_V2
+    proof = verify_receipt(path)
+    assert read_json(fit / "finished.json")["export_v2"] == proof
+    assert (proof["report"]["num_groups"], proof["validation_groups"]) == (6, 2)
+    assert proof["status"] == "calibrated"
+    assert image_training.train(run, shards, None) == raw
+
+    # Interrupted publication must reproduce the same file from the uncalibrated FULL.
+    screened = screens.pop(4)
+    full = fit / "FULL.pt"
+    before = _hash(torch.load(full, map_location="cpu", weights_only=False)["game"])
+    (fit / "finished.json").unlink()
+    weight_export.sidecar(path).unlink()
+    path.unlink()
+    assert image_training.train(run, shards, None) == raw
+    assert _hash(torch.load(full, map_location="cpu", weights_only=False)["game"]) == before
+    assert verify_receipt(path) == proof and torch.equal(screened, screens[4])
+    attach_raw_export(runtime, path)
+    try:
+        for strength, expected in ((0., fields[0].neutral), (1., screened)):
+            with runtime.mixer.scales({"candlelit": strength}):
+                assert torch.equal(runtime.predict(probe.latent, probe.timestep, probe.neutral), expected)
+    finally:
+        runtime.mixer.close()
 
 
 def test_stock_penalty_on_large_native_single_frame():
